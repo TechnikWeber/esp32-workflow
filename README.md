@@ -1,163 +1,161 @@
-# ESP32-Projekte mit ESP-IDF, CMake und VS Code — Anleitung für Linux (Fedora)
+# ESP32 workflow: ESP-IDF, CMake and VS Code
 
-Diese Anleitung beschreibt, wie ein ESP32-Projekt von Grund auf
-aufgesetzt, gebaut, geflasht, debuggt und versioniert wird — in einem
-Stil, der auf reproduzierbare, industriell nutzbare Firmware zielt.
-Sie ist so geschrieben, dass sie ohne Vorwissen durchgearbeitet werden
-kann, und behandelt alle gängigen Chip-Familien (ESP32, ESP32-S2/S3,
-ESP32-C3/C6).
+<p>
+  <img alt="Platforms" src="https://img.shields.io/badge/platforms-Linux%20%7C%20Windows-blue">
+  <img alt="Framework" src="https://img.shields.io/badge/framework-ESP--IDF-informational">
+  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-green"></a>
+</p>
 
-Grundprinzip in einem Satz: **ESP-IDF ist Framework UND Build-System;
-`idf.py` ist das eine Werkzeug für bauen, flashen, konfigurieren und
-überwachen; VS Code ist der Arbeitsplatz; Git/GitHub sind das
-Gedächtnis.**
+How to set up, build, flash, debug and version an ESP32 project from scratch — in a
+style aimed at reproducible firmware that is fit for production. Written so you can
+work through it without prior knowledge, and covering all common chip families
+(ESP32, ESP32-S2/S3, ESP32-C3/C6).
 
----
+The principle in one sentence: **ESP-IDF is framework AND build system; `idf.py` is
+the one tool for building, flashing, configuring and monitoring; VS Code is the
+workbench; Git/GitHub are the memory.**
 
-## Inhalt
-
-- [Glossar: Unsere Werkzeuge und warum](#glossar-unsere-werkzeuge-und-warum)
-- [VS Code in Kürze: Oberfläche und Tastenkürzel](#vs-code-in-kürze-oberfläche-und-tastenkürzel)
-  - [Ausgabe, Debug-Konsole, Terminal — wer zeigt was?](#ausgabe-debug-konsole-terminal--wer-zeigt-was)
-- [Teil 1: Rechner einrichten (einmalig pro Rechner)](#teil-1-rechner-einrichten-einmalig-pro-rechner)
-  - [1.1 ESP-IDF installieren](#11-esp-idf-installieren)
-  - [1.2 Umgebung aktivieren — der wichtigste Unterschied zu anderen Toolchains](#12-umgebung-aktivieren--der-wichtigste-unterschied-zu-anderen-toolchains)
-  - [1.3 Zugriff auf die serielle Schnittstelle](#13-zugriff-auf-die-serielle-schnittstelle)
-  - [1.4 VS Code und Erweiterungen](#14-vs-code-und-erweiterungen)
-  - [1.5 Git und GitHub einmalig verbinden](#15-git-und-github-einmalig-verbinden)
-- [Teil 2: Neues Projekt anlegen (pro Projekt)](#teil-2-neues-projekt-anlegen-pro-projekt)
-  - [2.1 Projekt erzeugen und Ziel-Chip festlegen](#21-projekt-erzeugen-und-ziel-chip-festlegen)
-  - [2.2 Erster Build, Flashen und Monitor](#22-erster-build-flashen-und-monitor)
-  - [2.3 Konfigurieren: menuconfig und sdkconfig.defaults](#23-konfigurieren-menuconfig-und-sdkconfigdefaults)
-  - [2.4 Debug- und Release-Profil einrichten](#24-debug--und-release-profil-einrichten)
-  - [2.5 Ausgabedateien: .bin, Sammelabbild und .dfu](#25-ausgabedateien-bin-sammelabbild-und-dfu)
-  - [2.6 Projekt-Hygiene ergänzen (unser Standard)](#26-projekt-hygiene-ergänzen-unser-standard)
-  - [2.7 Git und GitHub — was wir tun und warum](#27-git-und-github--was-wir-tun-und-warum)
-- [Teil 3: Der tägliche Arbeitszyklus](#teil-3-der-tägliche-arbeitszyklus)
-- [Exkurs: Die Chip-Familien im Vergleich](#exkurs-die-chip-familien-im-vergleich)
-- [Exkurs: Fehlersuche — Monitor, Absturzanalyse, JTAG](#exkurs-fehlersuche--monitor-absturzanalyse-jtag)
-- [Exkurs: Komponenten und Bibliotheken einbinden](#exkurs-komponenten-und-bibliotheken-einbinden)
-- [Exkurs: Projektstruktur — Komponenten statt alles in main.c](#exkurs-projektstruktur--komponenten-statt-alles-in-mainc)
-- [Exkurs: OTA — Firmware-Updates im Feld über WLAN](#exkurs-ota--firmware-updates-im-feld-über-wlan)
-- [Teil 4: Checkliste für jedes neue Projekt](#teil-4-checkliste-für-jedes-neue-projekt)
-- [Teil 5: Troubleshooting — typische Fehler und ihre Lösung](#teil-5-troubleshooting--typische-fehler-und-ihre-lösung)
+Where the steps differ, this guide shows **Linux (Fedora)** and **Windows** side by
+side. All `idf.py`, `git` and `gh` commands are typed the same way in a Linux terminal
+and in PowerShell. Serial ports are written as `<PORT>`: on Linux e.g. `/dev/ttyACM0`
+or `/dev/ttyUSB0`, on Windows e.g. `COM5` (section 1.3).
 
 ---
 
+## Contents
 
-## Glossar: Unsere Werkzeuge und warum
+- [Glossary: our tools and why](#glossary-our-tools-and-why)
+- [VS Code in brief: layout and shortcuts](#vs-code-in-brief-layout-and-shortcuts)
+  - [Output, Debug Console, Terminal — who shows what?](#output-debug-console-terminal--who-shows-what)
+- [Part 1: Set up the computer (once per machine)](#part-1-set-up-the-computer-once-per-machine)
+  - [1.1 Install ESP-IDF](#11-install-esp-idf)
+  - [1.2 Activate the environment — the biggest difference from other toolchains](#12-activate-the-environment--the-biggest-difference-from-other-toolchains)
+  - [1.3 Access to the serial port](#13-access-to-the-serial-port)
+  - [1.4 VS Code and extensions](#14-vs-code-and-extensions)
+  - [1.5 Connect Git and GitHub once](#15-connect-git-and-github-once)
+- [Part 2: Create a new project (per project)](#part-2-create-a-new-project-per-project)
+  - [2.1 Create the project and set the target chip](#21-create-the-project-and-set-the-target-chip)
+  - [2.2 First build, flash and monitor](#22-first-build-flash-and-monitor)
+  - [2.3 Configure: menuconfig and sdkconfig.defaults](#23-configure-menuconfig-and-sdkconfigdefaults)
+  - [2.4 Set up Debug and Release profiles](#24-set-up-debug-and-release-profiles)
+  - [2.5 Output files: .bin, merged image and .dfu](#25-output-files-bin-merged-image-and-dfu)
+  - [2.6 Project hygiene (our standard)](#26-project-hygiene-our-standard)
+  - [2.7 Git and GitHub — what we do and why](#27-git-and-github--what-we-do-and-why)
+- [Part 3: The daily work cycle](#part-3-the-daily-work-cycle)
+- [Side note: the chip families compared](#side-note-the-chip-families-compared)
+- [Side note: debugging — monitor, crash analysis, JTAG](#side-note-debugging--monitor-crash-analysis-jtag)
+- [Side note: adding components and libraries](#side-note-adding-components-and-libraries)
+- [Side note: project structure — components instead of everything in main.c](#side-note-project-structure--components-instead-of-everything-in-mainc)
+- [Side note: OTA — firmware updates in the field over Wi-Fi](#side-note-ota--firmware-updates-in-the-field-over-wi-fi)
+- [Part 4: Checklist for every new project](#part-4-checklist-for-every-new-project)
+- [Part 5: Troubleshooting — typical errors and how to fix them](#part-5-troubleshooting--typical-errors-and-how-to-fix-them)
 
-| Werkzeug | Was es ist | Warum wir es benutzen |
+---
+
+## Glossary: our tools and why
+
+| Tool | What it is | Why we use it |
 |---|---|---|
-| **ESP-IDF** | Espressifs offizielles Entwicklungs-Framework: Treiber, Netzwerk-Stack, FreeRTOS, Build-System und Konfiguration in einem | Offiziell und kostenlos; erscheint in versionierten Releases, die sich festnageln lassen → reproduzierbare Builds. Terminal-first, passt zu CMake, Git und VS Code. |
-| **idf.py** | Kommandozeilen-Werkzeug von ESP-IDF | Ein Werkzeug für alles: konfigurieren, bauen, flashen, überwachen, debuggen — mit identischen Befehlen auf jedem Betriebssystem. |
-| **CMake + Ninja** | Das Build-System unter der Haube (bringt ESP-IDF mit) | Der Build steckt in versionierten Textdateien statt in IDE-Einstellungen → gleiches Ergebnis auf jedem Rechner. |
-| **xtensa-esp-elf-gcc / riscv32-esp-elf-gcc** | Die Compiler für Xtensa- bzw. RISC-V-ESP32 | GCC, kostenlos; die Installation holt automatisch exakt die Version, die zur gewählten ESP-IDF-Version gehört. |
-| **menuconfig / sdkconfig** | Konfigurationsoberfläche und die daraus erzeugte Konfigurationsdatei | Software-Konfiguration (Logging, WLAN, Partitionen, Optimierung) — reproduzierbar über die versionierte `sdkconfig.defaults`. |
-| **FreeRTOS** | Ist in ESP-IDF fest eingebaut und läuft immer | Kein Extra-Schritt und keine Entscheidung: `app_main()` ist bereits eine Task. |
-| **esptool / esp-idf-monitor** | Flash-Werkzeug und serieller Monitor | Flashen über USB ohne Zusatzhardware; der Monitor übersetzt Absturz-Rückverfolgungen automatisch in Dateinamen und Zeilennummern. |
-| **OpenOCD + GDB** | JTAG-Debugging (Breakpoints, Einzelschritt) | Bei ESP32-S3/C3/C6 ohne Zusatzhardware über dasselbe USB-Kabel. |
-| **VS Code + ESP-IDF-Erweiterung** | Editor und Bedienoberfläche | Kostenlos, plattformübergreifend, gleiche Umgebung für alle im Team. |
-| **Git** | Versionsverwaltung: protokolliert jede Änderung lokal | Jeder Stand ist wiederherstellbar, jede Änderung nachvollziehbar. |
-| **GitHub** | Online-Ablage für Git-Projekte | Backup, Austausch im Team, zentrale "Wahrheit" — was nicht auf GitHub liegt, existiert offiziell nicht. |
+| **ESP-IDF** | Espressif's official development framework: drivers, network stack, FreeRTOS, build system and configuration in one | Official and free; released in versions that can be pinned → reproducible builds. Terminal-first, fits CMake, Git and VS Code. |
+| **idf.py** | ESP-IDF's command-line tool | One tool for everything: configure, build, flash, monitor, debug — with identical commands on every operating system. |
+| **CMake + Ninja** | The build system under the hood (ships with ESP-IDF) | The build lives in versioned text files instead of IDE settings → the same result on every machine. |
+| **xtensa-esp-elf-gcc / riscv32-esp-elf-gcc** | The compilers for Xtensa and RISC-V ESP32s | GCC, free; the installation automatically fetches exactly the version that belongs to the chosen ESP-IDF version. |
+| **menuconfig / sdkconfig** | Configuration UI and the configuration file it produces | Software configuration (logging, Wi-Fi, partitions, optimisation) — reproducible via the versioned `sdkconfig.defaults`. |
+| **FreeRTOS** | Built firmly into ESP-IDF and always running | No extra step and no decision: `app_main()` already is a task. |
+| **esptool / esp-idf-monitor** | Flash tool and serial monitor | Flash over USB without extra hardware; the monitor automatically turns crash backtraces into file names and line numbers. |
+| **OpenOCD + GDB** | JTAG debugging (breakpoints, single-stepping) | On ESP32-S3/C3/C6 without extra hardware, over the same USB cable. |
+| **VS Code + ESP-IDF extension** | Editor and user interface | Free, cross-platform, the same environment for everyone in the team. |
+| **Git** | Version control: records every change locally | Every state can be restored, every change can be traced. |
+| **GitHub** | Online home for Git projects | Backup, team exchange, the central "truth" — what is not on GitHub does not officially exist. |
 
-Zwei Dinge, die ESP-IDF anders macht als klassische Mikrocontroller-
-Umgebungen und die man früh wissen sollte:
+Two things ESP-IDF does differently from classic microcontroller environments, worth
+knowing early:
 
-1. **Es gibt keinen grafischen Pin-Planer.** Die Zuordnung von Signalen
-   zu Pins passiert im Code (der ESP32 hat eine flexible GPIO-Matrix,
-   fast jede Funktion kann auf fast jeden Pin). Konfiguriert wird per
-   `menuconfig` — das betrifft Software-Einstellungen, nicht Pins.
-2. **Die Umgebung wird pro Terminal aktiviert**, sie liegt nicht
-   dauerhaft im Systempfad (siehe Abschnitt 1.2). Das ist die mit
-   Abstand häufigste Stolperfalle für Einsteiger.
+1. **There is no graphical pin planner.** Signals are assigned to pins in code (the
+   ESP32 has a flexible GPIO matrix; almost any function can go to almost any pin).
+   `menuconfig` configures software settings, not pins.
+2. **The environment is activated per terminal**, it is not permanently on the system
+   PATH (see section 1.2). This is by far the most common stumbling block for
+   beginners.
 
 ---
 
-## VS Code in Kürze: Oberfläche und Tastenkürzel
+## VS Code in brief: layout and shortcuts
 
-Für alle, die neu in VS Code sind — vier Bereiche reichen zur
-Orientierung: Die **Seitenleiste** links (Symbole für Dateien, Suche,
-Git, Debug, Erweiterungen), der **Editor** in der Mitte, das **Panel**
-unten (Terminal, Ausgabe, Probleme) und die **Statusleiste** ganz unten
-(dort blendet die ESP-IDF-Erweiterung Ziel-Chip, Port und ihre Knöpfe
-ein). Der wichtigste Griff überhaupt ist die **Befehlspalette**:
-Strg+Umschalt+P öffnet ein Suchfeld, über das JEDER Befehl erreichbar
-ist — wann immer diese Anleitung "ESP-IDF: ..." oder "Developer: Reload
-Window" sagt, ist genau das gemeint: Palette öffnen, Befehl eintippen,
-Enter.
+For anyone new to VS Code, four areas are enough to find your way: the **side bar** on
+the left (icons for files, search, Git, debug, extensions), the **editor** in the
+middle, the **panel** at the bottom (terminal, output, problems) and the **status bar**
+at the very bottom (the ESP-IDF extension shows target chip, port and its buttons
+there). The single most important tool is the **Command Palette**: Ctrl+Shift+P opens a
+search field from which EVERY command can be reached — whenever this guide says
+"ESP-IDF: ..." or "Developer: Reload Window", that is what is meant: open the palette,
+type the command, press Enter.
 
-| Kürzel | Wirkung |
+| Shortcut | Effect |
 |---|---|
-| **Strg+Umschalt+P** | Befehlspalette — der Generalschlüssel zu allem |
-| Strg+P | Datei im Projekt schnell öffnen (Namen tippen) |
-| Strg+S | Speichern (vor jedem Build! ungespeichert = alter Stand) |
-| Strg+Umschalt+E | Seitenleiste: Datei-Explorer |
-| Strg+Umschalt+F | Seitenleiste: Suchen im ganzen Projekt |
-| Strg+Umschalt+G | Seitenleiste: Quellcodeverwaltung (Git-Änderungen) |
-| Strg+Umschalt+X | Seitenleiste: Erweiterungen |
-| **Strg+Umschalt+D** | Seitenleiste: Ausführen & Debuggen (Dropdown + F5) |
-| Strg+Ö (bzw. Strg+` auf US-Tastatur) | Panel: integriertes Terminal ein/aus |
-| Strg+Umschalt+U | Panel: Ausgabe (Meldungen der Erweiterungen) |
-| Strg+, | Einstellungen |
-| **F5** | Debuggen: startet die im Dropdown gewählte Konfiguration |
-| F10 / F11 | Im Debugger: Zeile überspringen / in Funktion hinein |
-| Umschalt+F5 | Debug-Sitzung beenden |
+| **Ctrl+Shift+P** | Command Palette — the master key to everything |
+| Ctrl+P | Quickly open a file in the project (type its name) |
+| Ctrl+S | Save (before every build! unsaved = old state) |
+| Ctrl+Shift+E | Side bar: file explorer |
+| Ctrl+Shift+F | Side bar: search the whole project |
+| Ctrl+Shift+G | Side bar: source control (Git changes) |
+| Ctrl+Shift+X | Side bar: extensions |
+| **Ctrl+Shift+D** | Side bar: Run & Debug (dropdown + F5) |
+| Ctrl+\` (Ctrl+Ö on a German keyboard) | Panel: integrated terminal on/off |
+| Ctrl+Shift+U | Panel: Output (messages of the extensions) |
+| Ctrl+, | Settings |
+| **F5** | Debug: starts the configuration selected in the dropdown |
+| F10 / F11 | In the debugger: step over / step into |
+| Shift+F5 | End the debug session |
 
-Anders als bei manchen anderen Toolchains gibt es in unserem
-ESP-IDF-Workflow **keinen eigenen Build-Tastendruck**: Gebaut wird mit
-`idf.py build` im Terminal oder über die Knöpfe der ESP-IDF-Erweiterung
-in der Statusleiste. F5 ist ausschließlich fürs JTAG-Debuggen zuständig.
+Unlike some other toolchains, our ESP-IDF workflow has **no dedicated build key**: you
+build with `idf.py build` in the terminal or with the ESP-IDF extension's buttons in the
+status bar (or the tasks from section 2.6, Ctrl+Shift+B). F5 is only for JTAG debugging.
 
-### Ausgabe, Debug-Konsole, Terminal — wer zeigt was?
+### Output, Debug Console, Terminal — who shows what?
 
-Im Panel unten liegen drei Reiter, die Einsteiger ständig verwechseln,
-weil alle drei "Text ausgeben". Die Unterscheidung ist einfach, wenn man
-fragt: WER redet hier?
+The panel at the bottom has three tabs that beginners constantly confuse, because all
+three "show text". The distinction is easy once you ask: WHO is talking here?
 
-- **Ausgabe (Strg+Umschalt+U)** — hier reden die **Erweiterungen**. Nur
-  lesen, nichts eintippen; das Dropdown rechts oben wählt den Kanal.
-  *Beispiel:* Die ESP-IDF-Erweiterung meldet dort, welchen Port und
-  welches Ziel sie benutzt.
-- **Debug-Konsole** — hier redet der **Debugger** während einer
-  F5-Sitzung, und hier darf man mit ihm reden. *Beispiel:* Am
-  Breakpoint den Namen einer Variablen eintippen und Enter — die
-  Konsole zeigt ihren aktuellen Wert.
-- **Terminal (Strg+Ö (bzw. Strg+` auf US-Tastatur))** — eine **echte Shell** im Projektordner.
-  Hier tippst du selbst Befehle: `idf.py build`, `git status`. Wichtig:
-  In diesem Terminal muss die ESP-IDF-Umgebung aktiviert sein (Abschnitt
-  1.2). Auch der serielle Monitor (`idf.py monitor`) läuft hier — er ist
-  im ESP32-Alltag das meistgenutzte Diagnosewerkzeug überhaupt.
+- **Output (Ctrl+Shift+U)** — the **extensions** talk here. Read only, nothing to type;
+  the dropdown at the top right selects the channel. *Example:* the ESP-IDF extension
+  reports there which port and which target it uses.
+- **Debug Console** — the **debugger** talks here during an F5 session, and you can talk
+  back to it. *Example:* at a breakpoint, type a variable's name and press Enter — the
+  console shows its current value.
+- **Terminal (Ctrl+\`)** — a **real shell** in the project folder. Here you type commands
+  yourself: `idf.py build`, `git status`. Important: the ESP-IDF environment must be
+  activated in this terminal (section 1.2). The serial monitor (`idf.py monitor`) runs
+  here too — in everyday ESP32 work it is the most used diagnostic tool of all.
 
-Merkhilfe: **Ausgabe = Protokoll der Werkzeuge, Debug-Konsole = Dialog
-mit dem Debugger, Terminal = Dialog mit dem System (und mit dem Board).**
+Memory aid: **Output = log of the tools, Debug Console = dialogue with the debugger,
+Terminal = dialogue with the system (and with the board).**
 
 ---
 
-## Teil 1: Rechner einrichten (einmalig pro Rechner)
+## Part 1: Set up the computer (once per machine)
 
-### 1.1 ESP-IDF installieren
+### 1.1 Install ESP-IDF
 
-Es gibt zwei Wege. Beide sind offiziell, beide funktionieren — sie
-unterscheiden sich darin, wie sichtbar die Versionsverwaltung ist.
+**Linux (Fedora)** — two official ways; they differ in how visible the version
+management is.
 
-**Weg 1: ESP-IDF Installation Manager (EIM) — der bequeme Weg.**
-Espressif stellt für RPM-Distributionen ein eigenes Repository bereit:
+*Way 1: ESP-IDF Installation Manager (EIM) — the convenient way.* Espressif provides
+its own repository for RPM distributions:
 
 ```bash
 sudo rpm --import https://dl.espressif.com/dl/eim/eim.asc
 sudo curl -fsSL https://dl.espressif.com/dl/eim/rpm/eim.repo -o /etc/yum.repos.d/espressif-eim.repo
-sudo dnf install eim          # grafisch (enthaelt auch die Kommandozeile)
+sudo dnf install eim          # graphical (also contains the command line)
 ```
 
-Danach `eim` starten und die Installation durchführen (Easy Installation
-= aktuelle stabile Version, Custom Installation = Version und Pfad
-selbst wählen). Der Manager prüft die Voraussetzungen, lädt ESP-IDF und
-alle Compiler und kann später mehrere Versionen nebeneinander verwalten.
+Then start `eim` and run the installation (Easy Installation = current stable version,
+Custom Installation = choose version and path yourself). The manager checks the
+prerequisites, downloads ESP-IDF and all compilers, and can later manage several
+versions side by side.
 
-**Weg 2: Von Hand klonen — der transparente Weg.** Hier siehst du genau,
-welche Version wo liegt; das entspricht dem Prinzip "feste, versionierte
-Installation":
+*Way 2: clone by hand — the transparent way.* You see exactly which version is where;
+this matches the principle of a "fixed, versioned installation":
 
 ```bash
 sudo dnf install git wget flex bison gperf python3 python3-pip \
@@ -166,73 +164,105 @@ sudo dnf install git wget flex bison gperf python3 python3-pip \
 mkdir -p ~/esp && cd ~/esp
 git clone -b v6.0.2 --recursive https://github.com/espressif/esp-idf.git esp-idf-v6.0.2
 cd esp-idf-v6.0.2
-./install.sh esp32,esp32s3,esp32c3,esp32c6      # nur die benoetigten Ziele
+./install.sh esp32,esp32s3,esp32c3,esp32c6      # only the targets you need
 ```
 
-Die Versionsnummer im Beispiel ist der Stand dieser Anleitung — welche
-Version aktuell stabil und wie lange sie unterstützt ist, steht auf der
-Releases-Seite von ESP-IDF. Wichtig ist nur: **eine bewusst gewählte
-Version, die im README jedes Projekts steht.** Der Ordnername enthält
-sie, mehrere Versionen dürfen nebeneinander liegen.
+`install.sh` downloads the matching compilers to `~/.espressif` — exactly the versions
+that belong to this ESP-IDF version. Pinning the ESP-IDF version therefore pins the
+complete toolchain automatically.
 
-`install.sh` lädt die passenden Compiler nach `~/.espressif` — und zwar
-exakt die Versionen, die zu dieser ESP-IDF-Version gehören. Das
-Festnageln der ESP-IDF-Version nagelt damit automatisch die komplette
-Toolchain fest.
+**Windows** — Espressif provides an installer that brings everything needed: ESP-IDF
+itself, the compilers for all chip families, Python, Git and the USB drivers. The
+Espressif download page has two variants:
 
-### 1.2 Umgebung aktivieren — der wichtigste Unterschied zu anderen Toolchains
+- **Offline installer (recommended):** contains everything, needs no network during
+  installation — and so reproducibly delivers exactly the versions in the package.
+- **Online installer:** small, downloads everything, lets you choose any ESP-IDF version.
 
-ESP-IDF liegt **nicht dauerhaft im PATH**. Jedes Terminal, in dem
-`idf.py` benutzt werden soll, muss die Umgebung erst aktivieren:
+While clicking through:
+
+- **ESP-IDF version:** the current stable one.
+- **Target directory:** keep the default `C:\Espressif`. Important: **the path must not
+  contain spaces or umlauts** — on Windows this is the most common cause of mysterious
+  build errors. So do NOT install under "Documents" or similar.
+- **Drivers:** install the offered USB drivers (Silicon Labs CP210x, FTDI, WCH CH340).
+- **VS Code integration:** you may take it, but we set VS Code up ourselves in step 1.4.
+
+The **ESP-IDF Installation Manager (EIM)** also exists for Windows as a graphical tool
+that manages several versions side by side — functionally equivalent, a matter of taste.
+
+**On both systems:** the version number in the examples (v6.0.2) is the state of this
+guide — which version is currently stable and how long it is supported is on the ESP-IDF
+releases page. What matters is: **one deliberately chosen version, written in the README
+of every project.** Several versions may be installed side by side (on Windows under
+`C:\Espressif\frameworks\`).
+
+### 1.2 Activate the environment — the biggest difference from other toolchains
+
+ESP-IDF is **not permanently on the PATH**. Every terminal in which `idf.py` is to be
+used has to activate the environment first.
+
+**Linux:**
 
 ```bash
 . ~/esp/esp-idf-v6.0.2/export.sh
 ```
 
-Der führende Punkt ist Absicht (das Skript muss IN der laufenden Shell
-ausgeführt werden, nicht in einer Unter-Shell). Weil das schnell nervt,
-richtet man sich einen Kurzbefehl ein:
+The leading dot is intentional (the script must run IN the current shell, not in a
+sub-shell). Since that gets tedious quickly, set up a shortcut:
 
 ```bash
 echo "alias get_idf='. ~/esp/esp-idf-v6.0.2/export.sh'" >> ~/.bashrc
 source ~/.bashrc
 ```
 
-Ab jetzt genügt `get_idf` in jedem neuen Terminal. Espressif rät
-ausdrücklich davon ab, `export.sh` fest ins Shell-Profil zu hängen: Die
-Umgebung ist bewusst eine Art virtuelle Umgebung und würde sonst jede
-Shell beeinflussen — außerdem wäre das Umschalten zwischen mehreren
-ESP-IDF-Versionen kaputt.
+From now on `get_idf` is enough in every new terminal. Espressif explicitly advises
+against putting `export.sh` permanently into the shell profile: the environment is
+deliberately a kind of virtual environment and would otherwise affect every shell — and
+switching between several ESP-IDF versions would break.
 
-Kontrolle (nach `get_idf`):
+**Windows:** the installer creates shortcuts in the Start menu:
+
+- **ESP-IDF PowerShell** (recommended)
+- ESP-IDF Command Prompt (cmd.exe)
+
+This shortcut opens a terminal in which the environment is already active — only there
+does `idf.py` work. In a normal PowerShell window, activate it by hand:
+
+```powershell
+C:\Espressif\frameworks\esp-idf-v6.0.2\export.ps1
+```
+
+Check (after activating):
 
 ```bash
 idf.py --version
 ```
 
-### 1.3 Zugriff auf die serielle Schnittstelle
+Remember for later: **almost every "idf.py not found / not recognized" means the
+environment is not active in this window** — the terminal inside VS Code included.
 
-Unter Linux gehören serielle Geräte der Gruppe `dialout`. Ohne
-Mitgliedschaft scheitert jedes Flashen an "Permission denied":
+### 1.3 Access to the serial port
+
+**Linux:** serial devices belong to the group `dialout`. Without membership, every flash
+attempt fails with "Permission denied":
 
 ```bash
 sudo usermod -aG dialout $USER
 ```
 
-Danach **ab- und wieder anmelden**. Anschließend Board anstecken und
-prüfen, welcher Gerätename erscheint:
+Then **log out and back in**. Plug in the board and check which device name appears:
 
 ```bash
 ls /dev/ttyACM* /dev/ttyUSB*
 ```
 
-Faustregel: `/dev/ttyACM0` ist das eingebaute USB-Serial-JTAG von
-ESP32-S3/C3/C6, `/dev/ttyUSB0` ein separater USB-UART-Wandler (CP2102,
-CH340, FTDI) — typisch beim klassischen ESP32.
+Rule of thumb: `/dev/ttyACM0` is the built-in USB-Serial-JTAG of ESP32-S3/C3/C6,
+`/dev/ttyUSB0` a separate USB-UART converter (CP2102, CH340, FTDI) — typical for the
+classic ESP32.
 
-Für JTAG-Debugging braucht OpenOCD zusätzlich Zugriffsregeln. Die
-passende Regeldatei liegt bei der OpenOCD-Installation und wird einmalig
-kopiert:
+For JTAG debugging, OpenOCD additionally needs access rules. The matching rules file
+comes with the OpenOCD installation and is copied once:
 
 ```bash
 sudo cp ~/.espressif/tools/openocd-esp32/*/openocd-esp32/share/openocd/contrib/60-openocd.rules \
@@ -240,19 +270,35 @@ sudo cp ~/.espressif/tools/openocd-esp32/*/openocd-esp32/share/openocd/contrib/6
 sudo udevadm control --reload-rules && sudo udevadm trigger
 ```
 
-(Pfad je nach OpenOCD-Version leicht abweichend — mit
-`find ~/.espressif -name "60-openocd.rules"` findest du ihn.)
+(The path differs slightly depending on the OpenOCD version —
+`find ~/.espressif -name "60-openocd.rules"` finds it.)
 
+**Windows:** the board appears as a COM port. Plug it in, then look in the **Device
+Manager** under *Ports (COM & LPT)* for the number it got (e.g. COM5) — you need it for
+flashing.
 
-### 1.4 VS Code und Erweiterungen
+- If a **"USB Serial Device"** appears, it is the built-in USB-Serial-JTAG of
+  ESP32-S3/C3/C6 — Windows 10/11 brings the driver.
+- If a device with a question mark appears, the driver of the USB-UART converter is
+  missing (CP210x, CH340, FTDI) — run the installer again or install the driver from the
+  chip vendor.
+
+For JTAG debugging, the JTAG part of the device must be assigned the WinUSB driver. The
+installer usually does that; if OpenOCD later stops with "LIBUSB_ERROR_NOT_FOUND", the
+tool **Zadig** helps: *Options → List All Devices*, select "USB JTAG/serial debug unit
+(Interface 2)" and assign **WinUSB**. Important: only change interface 2 — the serial
+part (interface 0) must stay the COM port.
+
+### 1.4 VS Code and extensions
+
+**Linux (Fedora):**
 
 ```bash
 sudo dnf install git gh
 ```
 
-VS Code als **RPM aus dem Microsoft-Repo** installieren — **NICHT als
-Flatpak**: Die Flatpak-Sandbox kommt weder an die Toolchain unter
-`~/.espressif` noch an die seriellen Geräte heran.
+Install VS Code as an **RPM from the Microsoft repository** — **NOT as a Flatpak**: the
+Flatpak sandbox reaches neither the toolchain under `~/.espressif` nor the serial devices.
 
 ```bash
 sudo rpm --import https://packages.microsoft.com/keys/microsoft.asc
@@ -267,137 +313,141 @@ EOF
 sudo dnf install code
 ```
 
-Erweiterungen (in VS Code: Strg+Umschalt+X, suchen, *Install*):
+**Windows:**
 
-- **ESP-IDF** (Herausgeber: Espressif Systems) — Bedienoberfläche für
-  bauen, flashen, monitoren, menuconfig und JTAG-Debugging
-- **C/C++** (Microsoft) — Sprachunterstützung
-- **CMake** (twxs) — Syntaxfarben für CMake-Dateien
+```powershell
+winget install Git.Git
+winget install GitHub.cli
+winget install Microsoft.VisualStudioCode
+```
 
-Projekte, die eine `.vscode/extensions.json` mitbringen (siehe Abschnitt
-2.6), schlagen diese Erweiterungen beim Öffnen automatisch vor. Kommt
-keine Abfrage: Erweiterungs-Ansicht öffnen und `@recommended` ins
-Suchfeld eingeben — die Rubrik "Workspace Recommendations" zeigt sie,
-das Wolken-Symbol installiert alle fehlenden auf einmal.
+(If the ESP-IDF installer already brought Git, winget says so and skips it.) Then, in a
+NEW PowerShell window, set the line-ending strategy so that Windows and Linux machines
+share the same repos without CRLF/LF noise:
 
-Beim ersten Start fragt die ESP-IDF-Erweiterung nach dem
-Installationspfad (Befehlspalette → **"ESP-IDF: Configure ESP-IDF
-Extension"**). Dort "Use existing setup" wählen und auf die vorhandene
-Installation zeigen — nicht noch einmal herunterladen lassen, sonst
-liegen zwei ESP-IDF-Kopien auf dem Rechner und niemand weiß mehr, welche
-gerade baut.
+```powershell
+git config --global core.autocrlf input
+```
 
-### 1.5 Git und GitHub einmalig verbinden
+**Extensions** (in VS Code: Ctrl+Shift+X, search, *Install*):
+
+- **ESP-IDF** (publisher: Espressif Systems) — user interface for building, flashing,
+  monitoring, menuconfig and JTAG debugging
+- **C/C++** (Microsoft) — language support
+- **CMake** (twxs) — syntax colours for CMake files
+
+Projects that bring a `.vscode/extensions.json` (see section 2.6) suggest these
+extensions automatically when opened. If no prompt appears: open the Extensions view and
+type `@recommended` into the search field — the section "Workspace Recommendations" shows
+them, the cloud icon installs all missing ones at once.
+
+On first start, the ESP-IDF extension asks for the installation path (Command Palette →
+**"ESP-IDF: Configure ESP-IDF Extension"**). Choose "Use existing setup" and point it to
+the existing installation — do not let it download again, or there will be two ESP-IDF
+copies on the machine and nobody knows which one is building.
+
+### 1.5 Connect Git and GitHub once
 
 ```bash
-git config --global user.name  "Vorname Nachname"
-git config --global user.email "mail@zur-github-adresse.de"
+git config --global user.name  "First Last"
+git config --global user.email "address-of-your@github.account"
 gh auth login        # GitHub.com -> HTTPS -> "Login with a web browser"
 ```
 
-Die E-Mail sollte die des GitHub-Kontos sein, damit Commits zugeordnet
-werden. `gh auth login` erledigt die Anmeldung einmalig über den
-Browser — danach funktioniert `git push` dauerhaft ohne Passwortabfrage.
-(Das normale GitHub-Passwort funktioniert beim Push grundsätzlich NICHT
-— GitHub verlangt Token, und genau die verwaltet `gh` für uns.)
+The e-mail should be the one of your GitHub account so commits are linked to it.
+`gh auth login` signs you in once via the browser — after that `git push` works
+permanently without a password prompt. (Your normal GitHub password never works for
+pushing — GitHub requires tokens, and `gh` manages them for you.)
 
 ---
 
-## Teil 2: Neues Projekt anlegen (pro Projekt)
+## Part 2: Create a new project (per project)
 
-### 2.1 Projekt erzeugen und Ziel-Chip festlegen
+### 2.1 Create the project and set the target chip
 
-Terminal öffnen, **Umgebung aktivieren** (Abschnitt 1.2), dann:
+Open a terminal, **activate the environment** (section 1.2), then:
 
 ```bash
-cd ~/projekte                       # bzw. C:\projekte
-idf.py create-project Projekt123
-cd Projekt123
+cd ~/projects                       # Windows: cd C:\projects  (path without spaces/umlauts!)
+idf.py create-project Project123
+cd Project123
 idf.py set-target esp32s3           # esp32 | esp32s2 | esp32s3 | esp32c3 | esp32c6
 ```
 
-`create-project` legt ein minimales, lauffähiges Projekt an;
-`set-target` bestimmt den Chip und damit die verwendete Toolchain
-(Xtensa oder RISC-V). Welcher Name zu welchem Chip gehört, steht im
-Exkurs "Die Chip-Familien im Vergleich".
+`create-project` creates a minimal, working project; `set-target` sets the chip and with
+it the toolchain used (Xtensa or RISC-V). Which name belongs to which chip is in the side
+note "The chip families compared".
 
-**Wichtig:** `set-target` erzeugt die Konfiguration neu und verwirft
-dabei eine bestehende `sdkconfig` (die alte wird als `sdkconfig.old`
-gesichert). Deshalb IMMER zuerst das Ziel setzen und Einstellungen
-danach vornehmen — und dauerhafte Einstellungen ohnehin in
-`sdkconfig.defaults` schreiben (Abschnitt 2.3).
+**Important:** `set-target` regenerates the configuration and discards an existing
+`sdkconfig` (the old one is kept as `sdkconfig.old`). So ALWAYS set the target first and
+change settings afterwards — and write permanent settings into `sdkconfig.defaults`
+anyway (section 2.3).
 
-Alternativ statt eines leeren Projekts ein offizielles Beispiel als
-Startpunkt kopieren — oft der schnellere Weg:
+Alternatively, copy an official example as a starting point instead of an empty project —
+often the faster way:
 
 ```bash
 idf.py create-project-from-example "espressif/led_strip:led_strip_rmt_ws2812"
 ```
 
-Namensregeln wie überall: kurz, ohne Leerzeichen und Umlaute — auch im
-Pfad.
+Naming rules as everywhere: short, without spaces or umlauts — in the path too.
 
-### 2.2 Erster Build, Flashen und Monitor
+### 2.2 First build, flash and monitor
 
 ```bash
 idf.py build
-idf.py -p /dev/ttyACM0 flash
-idf.py -p /dev/ttyACM0 monitor
+idf.py -p <PORT> flash
+idf.py -p <PORT> monitor
 ```
 
-Oder alles in einem Rutsch — der Befehl, den man im Alltag am häufigsten
-tippt:
+Or all in one go — the command you type most often in everyday work:
 
 ```bash
-idf.py -p /dev/ttyACM0 flash monitor
+idf.py -p <PORT> flash monitor
 ```
 
-Erfolgskriterien: Der Build endet mit einer Größenübersicht und dem
-Hinweis, wie geflasht wird; nach `flash` läuft `monitor` und zeigt den
-Startvorgang des Chips. **Den Monitor beendet man mit Strg+], nicht mit
-Strg+C** (Strg+C bricht mitten in der Ausgabe ab und lässt den Port
-belegt zurück). Weitere nützliche Tastenfolgen im Monitor: Strg+T
-gefolgt von Strg+R startet den Chip neu, Strg+T gefolgt von Strg+H zeigt
-die Hilfe.
+Success criteria: the build ends with a size overview and a hint how to flash; after
+`flash`, `monitor` runs and shows the chip's boot. **Quit the monitor with Ctrl+], not
+with Ctrl+C** (Ctrl+C aborts in the middle of the output and leaves the port busy). More
+useful key sequences in the monitor: Ctrl+T followed by Ctrl+R restarts the chip, Ctrl+T
+followed by Ctrl+H shows the help.
 
-Speicherverbrauch anzeigen — die Zahlen gehören ins README:
+Show memory usage — the numbers belong in the README:
 
 ```bash
-idf.py size                 # Gesamtübersicht
-idf.py size-components      # aufgeschlüsselt nach Komponenten
+idf.py size                 # overall overview
+idf.py size-components      # broken down by component
 ```
 
-In VS Code geht dasselbe über die Knöpfe der ESP-IDF-Erweiterung in der
-Statusleiste (Ziel-Chip, Port, Build, Flash, Monitor) oder über die
-Befehlspalette mit "ESP-IDF: Build your project" usw. Beides ruft
-dieselben Werkzeuge auf — die Kommandozeile bleibt die Referenz.
+In VS Code the same works through the ESP-IDF extension's buttons in the status bar
+(target chip, port, build, flash, monitor) or through the Command Palette with "ESP-IDF:
+Build your project" etc. Both call the same tools — the command line remains the
+reference.
 
-### 2.3 Konfigurieren: menuconfig und sdkconfig.defaults
+### 2.3 Configure: menuconfig and sdkconfig.defaults
 
 ```bash
 idf.py menuconfig
 ```
 
-öffnet die Konfigurationsoberfläche (Pfeiltasten navigieren, Leertaste
-schaltet um, `/` sucht, `S` speichert, `Q` beendet). Hier stellt man
-Logging, WLAN, Partitionstabelle, Optimierungsstufe, Stackgrößen und
-Hunderte weiterer Software-Optionen ein.
+opens the configuration UI (arrow keys navigate, space toggles, `/` searches, `S` saves,
+`Q` quits). Here you set logging, Wi-Fi, partition table, optimisation level, stack sizes
+and hundreds of other software options.
 
-Das Ergebnis landet in der Datei **`sdkconfig`** — und jetzt kommt der
-wichtigste Punkt dieses Abschnitts:
+The result ends up in the file **`sdkconfig`** — and now comes the most important point
+of this section:
 
-> **`sdkconfig` gehört NICHT ins Repository, `sdkconfig.defaults` schon.**
+> **`sdkconfig` does NOT belong in the repository, `sdkconfig.defaults` does.**
 
-Begründung: `sdkconfig` ist eine generierte Datei, die den kompletten
-Zustand aller Optionen enthält (Tausende Zeilen), sich beim
-Chip-Wechsel komplett ändert und bei jeder ESP-IDF-Aktualisierung neue
-Einträge bekommt. Im Repository erzeugt sie endlose Konflikte. In
-`sdkconfig.defaults` stehen dagegen nur die Optionen, die das Projekt
-**bewusst** vom Standard abweichend setzt — kurz, lesbar, im `git diff`
-sofort verständlich:
+Reason: `sdkconfig` is a generated file containing the complete state of all options
+(thousands of lines); it changes completely when the chip changes and gets new entries
+with every ESP-IDF update. In the repository it produces endless conflicts.
+`sdkconfig.defaults`, on the other hand, holds only the options the project
+**deliberately** sets differently from the default — short, readable, immediately
+understandable in `git diff`:
 
 ```
-# sdkconfig.defaults - bewusst gesetzte Projekteinstellungen
+# sdkconfig.defaults - deliberately chosen project settings
 CONFIG_ESPTOOLPY_FLASHSIZE_4MB=y
 CONFIG_PARTITION_TABLE_CUSTOM=y
 CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions.csv"
@@ -405,20 +455,18 @@ CONFIG_FREERTOS_HZ=1000
 CONFIG_ESP_MAIN_TASK_STACK_SIZE=4096
 ```
 
-Wer eine Einstellung dauerhaft haben will, trägt sie also nach dem
-Ausprobieren in `menuconfig` zusätzlich in `sdkconfig.defaults` ein.
-Löscht jemand seine lokale `sdkconfig`, entsteht beim nächsten Build
-automatisch wieder dieselbe Konfiguration.
+So whoever wants a setting permanently adds it to `sdkconfig.defaults` after trying it in
+`menuconfig`. If someone deletes their local `sdkconfig`, the next build automatically
+creates the same configuration again.
 
-### 2.4 Debug- und Release-Profil einrichten
+### 2.4 Set up Debug and Release profiles
 
-ESP-IDF kennt keine fertigen "Presets" wie manch andere CMake-Umgebung,
-bietet aber alles, um zwei saubere Profile zu bauen. Der Unterschied
-steckt in der Optimierungsstufe und im Log-Umfang — und er ist real:
-Ein Release-Build ist ein **anderes Maschinenprogramm** als der
-Debug-Build.
+ESP-IDF has no ready-made "presets" like some other CMake environments, but it offers
+everything needed to build two clean profiles. The difference lies in the optimisation
+level and the amount of logging — and it is real: a Release build is a **different
+machine program** from the Debug build.
 
-Zwei zusätzliche Dateien anlegen:
+Create two additional files:
 
 `sdkconfig.defaults.debug`:
 
@@ -436,8 +484,7 @@ CONFIG_LOG_DEFAULT_LEVEL_WARN=y
 CONFIG_COMPILER_OPTIMIZATION_ASSERTIONS_SILENT=y
 ```
 
-Gebaut wird dann in getrennte Ordner, damit sich die Profile nie
-vermischen:
+Then build into separate folders so the profiles never mix:
 
 ```bash
 # Debug
@@ -449,166 +496,159 @@ idf.py -B build-release -D SDKCONFIG=sdkconfig.release \
        -D SDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.defaults.release" build
 ```
 
-(`-B` wählt den Build-Ordner, `-D` setzt CMake-Variablen. Die Befehle
-sind lang — deshalb gehören sie in ein kleines Skript oder in
-`.vscode/tasks.json`, siehe Abschnitt 2.6.)
+(`-B` selects the build folder, `-D` sets CMake variables. In PowerShell, write each
+command on one line or continue lines with a backtick `` ` `` instead of `\`. The commands
+are long — that is why they belong in a small script or in `.vscode/tasks.json`, see
+section 2.6.)
 
-Daraus folgt die Regel, die für jedes ausgelieferte Gerät gilt:
-**Entwickelt und gesucht wird im Debug — validiert und ausgeliefert wird
-IMMER der Release.** Was nur im Debug getestet wurde, ist ungetestet.
+From this follows the rule for every shipped device: **develop and hunt bugs in Debug —
+validate and ship ALWAYS the Release.** Whatever was only tested in Debug is untested.
 
-Das Gegenstück zu bedingten Debug-Ausgaben ist bei ESP-IDF das
-eingebaute Logging — es kennt Stufen und filtert im Release automatisch:
+The ESP-IDF counterpart to conditional debug output is the built-in logging — it knows
+levels and filters automatically in Release:
 
 ```c
 #include "esp_log.h"
 
-static const char *TAG = "melder";
+static const char *TAG = "detector";
 
-ESP_LOGE(TAG, "Fehler: Sensor antwortet nicht");   // Error   - auch im Release
-ESP_LOGW(TAG, "Messwert grenzwertig: %d", wert);   // Warning - auch im Release
-ESP_LOGI(TAG, "Alarm ausgeloest");                 // Info    - nur im Debug-Profil
-ESP_LOGD(TAG, "Flanken im Fenster: %u", flanken);  // Debug   - nur im Debug-Profil
+ESP_LOGE(TAG, "Error: sensor does not answer");    // Error   - also in Release
+ESP_LOGW(TAG, "Reading borderline: %d", value);    // Warning - also in Release
+ESP_LOGI(TAG, "Alarm triggered");                  // Info    - only in the Debug profile
+ESP_LOGD(TAG, "Edges in window: %u", edges);       // Debug   - only in the Debug profile
 ```
 
-Die Stufen unterhalb der eingestellten Grenze werden vom Compiler
-**vollständig entfernt** — kein Flash-Verbrauch, keine Laufzeit, kein
-versehentliches Geschwätz im Seriengerät. Genau deshalb braucht es keine
-selbstgebauten `#ifdef`-Konstruktionen.
+Levels below the configured limit are **removed completely** by the compiler — no flash
+usage, no run time, no accidental chatter on the production device. That is exactly why
+no home-made `#ifdef` constructions are needed.
 
-### 2.5 Ausgabedateien: .bin, Sammelabbild und .dfu
+### 2.5 Output files: .bin, merged image and .dfu
 
-Nach dem Bauen liegen im Build-Ordner unter anderem:
+After building, the build folder contains among others:
 
 ```
-build-debug/Projekt123.elf                     # mit Debug-Symbolen (fuer GDB und Monitor)
-build-debug/Projekt123.bin                     # die Anwendung
-build-debug/bootloader/bootloader.bin          # Bootlader
+build-debug/Project123.elf                     # with debug symbols (for GDB and the monitor)
+build-debug/Project123.bin                     # the application
+build-debug/bootloader/bootloader.bin          # bootloader
 build-debug/partition_table/partition-table.bin
-build-debug/flash_args                         # welche Datei an welche Adresse gehoert
+build-debug/flash_args                         # which file belongs at which address
 ```
 
-Anders als bei vielen Mikrocontrollern gibt es also **nicht eine einzige
-Flash-Datei**, sondern mehrere Abschnitte. Für die Entwicklung ist das
-egal (`idf.py flash` weiß das alles), für die Fertigung nicht: Dort will
-man **ein** Abbild, das ab Adresse 0 geschrieben wird. Das erzeugt man
-so:
+Unlike many microcontrollers, there is **not one single flash file** but several
+sections. For development that does not matter (`idf.py flash` knows all of it), for
+production it does: there you want **one** image written from address 0. Create it like
+this:
 
 ```bash
 cd build-release
-esptool.py --chip esp32s3 merge_bin -o Projekt123-v1.0-merged.bin @flash_args
+esptool.py --chip esp32s3 merge_bin -o Project123-v1.0-merged.bin @flash_args
 ```
 
-(In neueren ESP-IDF-Versionen gibt es dafür auch `idf.py merge-bin`.)
-Dieses eine `-merged.bin` ist die Datei, die an einen Auftragsfertiger
-geht oder in ein Produktionswerkzeug geladen wird.
+(Newer ESP-IDF versions also offer `idf.py merge-bin` for this.) This one `-merged.bin`
+is the file that goes to a contract manufacturer or is loaded into a production tool.
 
-**DFU (Firmware-Update über USB ohne Zusatzhardware)** unterstützt
-ESP-IDF für **ESP32-S2 und ESP32-S3** — diese Chips haben eine
-USB-OTG-Einheit. Für ESP32 (klassisch), C3 und C6 gibt es kein DFU;
-dort geht der Weg über die serielle Schnittstelle oder über OTA:
+**DFU (firmware update over USB without extra hardware)** is supported by ESP-IDF for
+**ESP32-S2 and ESP32-S3** — these chips have a USB OTG unit. The ESP32 (classic), C3 and
+C6 have no DFU; there the way is the serial port or OTA:
 
 ```bash
-idf.py dfu              # erzeugt das DFU-Abbild
-idf.py dfu-flash        # flasht es (Board vorher in den Download-Modus versetzen)
+idf.py dfu              # creates the DFU image
+idf.py dfu-flash        # flashes it (put the board into download mode first)
 ```
 
-Für Updates an bereits ausgelieferten Geräten ist auf dem ESP32 aber
-ohnehin **OTA über WLAN** der eigentliche Weg — siehe den OTA-Exkurs.
+For updates of devices already shipped, however, **OTA over Wi-Fi** is the real way on the
+ESP32 — see the OTA side note.
 
-### 2.6 Projekt-Hygiene ergänzen (unser Standard)
+### 2.6 Project hygiene (our standard)
 
-Vier bis fünf Dateien gehören zusätzlich in jedes Projekt. Als
-Beispielname dient überall `Projekt123`.
+Four or five more files belong in every project. `Project123` is the example name
+throughout.
 
 #### `.gitignore`
 
-Sagt Git, was NICHT versioniert wird: alles Erzeugte und alle
-maschinenspezifischen Dateien.
+Tells Git what NOT to version: everything generated and all machine-specific files.
 
 ```gitignore
-# ==== Build-Ausgaben ====
+# ==== Build output ====
 build/
 build-debug/
 build-release/
 
-# ==== Generierte Konfiguration (Vorlagen liegen in sdkconfig.defaults*) ====
+# ==== Generated configuration (templates are in sdkconfig.defaults*) ====
 sdkconfig
 sdkconfig.debug
 sdkconfig.release
 sdkconfig.old
 
-# ==== Vom Component Manager heruntergeladene Fremdkomponenten ====
+# ==== Third-party components downloaded by the Component Manager ====
 managed_components/
 
-# ==== Editor- und Werkzeug-Caches ====
+# ==== Editor and tool caches ====
 .cache/
 .vscode/ipch
 
-# ==== Betriebssystem-Artefakte ====
+# ==== OS artefacts ====
 .DS_Store
 Thumbs.db
 desktop.ini
 ```
 
-**Ausdrücklich NICHT ignorieren** (die gehören ins Repository):
-`sdkconfig.defaults*`, `partitions.csv`, `dependencies.lock` (die
-Sperrdatei des Component Managers — sie hält die exakten Versionen
-fremder Komponenten fest, siehe Komponenten-Exkurs) und natürlich
-`CMakeLists.txt`, `main/` und `components/`.
+**Explicitly do NOT ignore** (these belong in the repository): `sdkconfig.defaults*`,
+`partitions.csv`, `dependencies.lock` (the Component Manager's lock file — it pins the
+exact versions of third-party components, see the components side note) and of course
+`CMakeLists.txt`, `main/` and `components/`.
 
 #### `.vscode/extensions.json`
 
-VS Code liest seine Konfigurationsdateien als "JSON mit Kommentaren" —
-`//`-Kommentare sind hier erlaubt.
+VS Code reads its configuration files as "JSON with comments" — `//` comments are allowed
+here.
 
 ```jsonc
 {
     "recommendations": [
-        "espressif.esp-idf-extension",   // bauen, flashen, monitoren, JTAG-Debugging
-        "ms-vscode.cpptools",            // C/C++ Sprachunterstuetzung
-        "twxs.cmake"                     // Syntaxfarben fuer CMake-Dateien
+        "espressif.esp-idf-extension",   // build, flash, monitor, JTAG debugging
+        "ms-vscode.cpptools",            // C/C++ language support
+        "twxs.cmake"                     // syntax colours for CMake files
 
-        // Optional, bewaehrt - zum Aktivieren einkommentieren
-        // (und Komma am Vorgaenger ergaenzen!):
-        // ,"eamodio.gitlens"            // Git-Historie im Editor: wer/wann/warum pro Zeile
-        // ,"ms-vscode.hexeditor"        // .bin-Dateien als Hexdump ansehen
+        // Optional, proven - to enable, uncomment
+        // (and add a comma to the previous line!):
+        // ,"eamodio.gitlens"            // Git history in the editor: who/when/why per line
+        // ,"ms-vscode.hexeditor"        // view .bin files as a hex dump
     ]
 }
 ```
 
 #### `.vscode/settings.json`
 
-Projektbezogene Einstellungen — hier stehen Port und OpenOCD-Konfiguration,
-damit jeder im Team dieselben Vorgaben hat.
+Project settings — port and OpenOCD configuration live here so everyone in the team has
+the same defaults.
 
 ```jsonc
 {
-    // Serieller Port des Boards - pro Arbeitsplatz ggf. anzupassen
+    // Serial port of the board - adjust per workstation if needed
+    // (Linux e.g. "/dev/ttyACM0", Windows e.g. "COM5")
     "idf.port": "/dev/ttyACM0",
 
-    // OpenOCD-Konfiguration passend zum Chip (siehe Chip-Exkurs):
+    // OpenOCD configuration matching the chip (see the chip side note):
     //   ESP32-S3 : board/esp32s3-builtin.cfg
     //   ESP32-C3 : board/esp32c3-builtin.cfg
     //   ESP32-C6 : board/esp32c6-builtin.cfg
-    //   ESP32    : interface/ftdi/esp32_devkitj_v1.cfg + target/esp32.cfg (ESP-Prog noetig)
+    //   ESP32    : interface/ftdi/esp32_devkitj_v1.cfg + target/esp32.cfg (needs an ESP-Prog)
     "idf.openOcdConfigs": ["board/esp32s3-builtin.cfg"],
 
-    // Editor-Anzeige an den echten Build koppeln:
+    // Couple the editor display to the real build:
     "C_Cpp.default.compileCommands": "${workspaceFolder}/build-debug/compile_commands.json"
 }
 ```
 
-Die Datei `compile_commands.json` erzeugt der Build automatisch. Sie
-enthält für jede Quelldatei die exakten Compiler-Aufrufe — damit stimmt
-die Fehleranzeige im Editor mit dem überein, was der Compiler
-tatsächlich sieht.
+The build creates the file `compile_commands.json` automatically. It holds the exact
+compiler calls for every source file — so the error display in the editor matches what
+the compiler actually sees.
 
 #### `.vscode/launch.json`
 
-Für JTAG-Debugging. Die ESP-IDF-Erweiterung bringt einen eigenen
-Debug-Adapter mit (`"type": "espidf"`), der OpenOCD und GDB selbst
-startet:
+For JTAG debugging. The ESP-IDF extension brings its own debug adapter
+(`"type": "espidf"`), which starts OpenOCD and GDB itself:
 
 ```jsonc
 {
@@ -616,24 +656,22 @@ startet:
     "configurations": [
         {
             "name": "ESP-IDF Debug (JTAG)",
-            "type": "espidf",              // Debug-Adapter der ESP-IDF-Erweiterung
+            "type": "espidf",              // debug adapter of the ESP-IDF extension
             "request": "launch"
-            // ,"initialBreakpoint": "app_main"   // gleich am Programmstart anhalten
+            // ,"initialBreakpoint": "app_main"   // stop right at program start
         }
     ]
 }
 ```
 
-Voraussetzung ist ein Chip mit eingebautem JTAG (S3, C3, C6) oder eine
-externe Sonde beim klassischen ESP32 — Details im Debug-Exkurs.
-Wichtig: Debuggt wird der Stand, der auf dem Board LÄUFT; das ELF auf
-der Platte muss dazu passen. Also erst flashen, dann debuggen.
+It requires a chip with built-in JTAG (S3, C3, C6) or an external probe for the classic
+ESP32 — details in the debugging side note. Important: you debug the state that is RUNNING
+on the board; the ELF on disk must match it. So flash first, then debug.
 
-#### `.vscode/tasks.json` (empfohlen)
+#### `.vscode/tasks.json` (recommended)
 
-Weil die Profil-Befehle aus Abschnitt 2.4 lang sind, hinterlegt man sie
-einmal als Aufgaben und ruft sie danach über Strg+Umschalt+P →
-"Tasks: Run Task" auf:
+Because the profile commands from section 2.4 are long, store them once as tasks and run
+them afterwards via Ctrl+Shift+P → "Tasks: Run Task":
 
 ```jsonc
 {
@@ -655,473 +693,429 @@ einmal als Aufgaben und ruft sie danach über Strg+Umschalt+P →
 }
 ```
 
-Der Standard-Build lässt sich damit auch mit **Strg+Umschalt+B**
-starten. Wichtig: Das Terminal, in dem die Aufgabe läuft, braucht die
-aktivierte ESP-IDF-Umgebung.
+The default build then also starts with **Ctrl+Shift+B**. Important: the terminal in which
+the task runs needs the activated ESP-IDF environment.
 
 #### `README.md`
 
-Die Visitenkarte des Projekts — GitHub zeigt sie als Startseite. Regel:
-Ein neuer Kollege muss allein mit dem README bauen, flashen und den
-Stand einordnen können.
+The project's business card — GitHub shows it as the start page. Rule: a new colleague
+must be able to build, flash and place the state with the README alone.
 
 ````markdown
-# Projekt123 — <Einzeiler: was ist das Geraet/die Firmware?>
+# Project123 — <one line: what is the device/firmware?>
 
-- Chip: <z. B. ESP32-S3-WROOM-1-N8R2, 8 MB Flash, 2 MB PSRAM>
-- ESP-IDF: <VERSION EINTRAGEN, z. B. v6.0.2 — Pflichtangabe!>
-- Besonderheiten: <WLAN-Provisionierung, OTA, Partitionslayout, ...>
+- Chip: <e.g. ESP32-S3-WROOM-1-N8R2, 8 MB flash, 2 MB PSRAM>
+- ESP-IDF: <ENTER VERSION, e.g. v6.0.2 — mandatory!>
+- Special features: <Wi-Fi provisioning, OTA, partition layout, ...>
 
-## Voraussetzungen
+## Requirements
 
-ESP-IDF <Version> (Installation siehe Firmen-Anleitung), VS Code mit
-den Erweiterungen aus .vscode/extensions.json.
+ESP-IDF <version>, VS Code with the extensions from .vscode/extensions.json.
 
-## Bauen
+## Build
 
 ```bash
 idf.py -B build-debug -D SDKCONFIG=sdkconfig.debug \
        -D SDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.defaults.debug" build
 ```
 
-Referenzwerte (mit obiger ESP-IDF-Version):
-- Debug:   App <...> Bytes
-- Release: App <...> Bytes
+Reference values (with the ESP-IDF version above):
+- Debug:   app <...> bytes
+- Release: app <...> bytes
 
-## Flashen und Monitor
+## Flash and monitor
 
 ```bash
-idf.py -p <PORT> flash monitor      # Monitor beenden: Strg+]
+idf.py -p <PORT> flash monitor      # quit the monitor: Ctrl+]
 ```
 
-## Versionen
+## Versions
 
-- v1.0 (<Datum>): <was ist drin> — gebaut mit ESP-IDF <Version>
+- v1.0 (<date>): <what is in it> — built with ESP-IDF <version>
 
-## Offene Punkte
+## Open points
 
-- <bekannte Baustellen, geplante Validierungen>
+- <known construction sites, planned validations>
 ````
 
-Warum die ESP-IDF-Version Pflicht ist: Sie legt Compiler, Bibliotheken
-und Standardeinstellungen fest und macht damit jeden Build in Jahren
-reproduzierbar. Warum Referenzgrößen: Wenn ein Build auf einem anderen
-Rechner dieselben Zahlen liefert, ist das der schnellste Beweis, dass
-die Umgebung korrekt eingerichtet ist.
+Why the ESP-IDF version is mandatory: it determines compilers, libraries and default
+settings and so makes every build reproducible years later. Why reference sizes: if a
+build on another machine gives the same numbers, that is the quickest proof that the
+environment is set up correctly.
 
-### 2.7 Git und GitHub — was wir tun und warum
+### 2.7 Git and GitHub — what we do and why
 
-Kurz die Begriffe, dann die Befehle:
+First the terms, then the commands:
 
-**Git** führt im versteckten Unterordner `.git` ein Protokoll über jeden
-festgeschriebenen Stand des Projekts. Ein festgeschriebener Stand heißt
-**Commit** — wie ein beschriftetes Foto des kompletten Projektordners zu
-einem Zeitpunkt. **GitHub** ist der Server, auf den diese Commits
-hochgeladen werden (**push**). `main` ist der Name der Hauptlinie
-(**Branch**). Ein **Tag** ist ein Etikett an einem bestimmten Commit
-("das hier ist v1.0").
+**Git** keeps a record of every committed state of the project in the hidden subfolder
+`.git`. A committed state is called a **commit** — like a labelled photo of the entire
+project folder at one point in time. **GitHub** is the server these commits are uploaded
+to (**push**). `main` is the name of the main line (**branch**). A **tag** is a label on a
+specific commit ("this is v1.0").
 
-Erst auf github.com ein LEERES Repository anlegen — ohne Häkchen bei
-"Add README", sonst kollidiert es mit dem lokalen Stand. Dann im
-Projektordner:
+First create an EMPTY repository on github.com — without ticking "Add README", otherwise
+it collides with the local state. Then, in the project folder:
 
 ```bash
-git init                       # macht den Ordner zu einem Git-Projekt
-git add .                      # alle Dateien in den "Warenkorb" legen
-                               #   (alles, was .gitignore nicht ausschliesst)
-git commit -m "Projektgeruest: idf.py create-project, Ziel esp32s3, ESP-IDF v6.0.2"
-git branch -M main             # Hauptlinie "main" nennen (GitHub-Standard)
-git remote add origin https://github.com/<benutzer>/<repo>.git
-git push -u origin main        # hochladen; -u merkt sich die Verbindung
+git init                       # turns the folder into a Git project
+git add .                      # put all files into the "basket"
+                               #   (everything .gitignore does not exclude)
+git commit -m "Project skeleton: idf.py create-project, target esp32s3, ESP-IDF v6.0.2"
+git branch -M main             # name the main line "main" (GitHub standard)
+git remote add origin https://github.com/<user>/<repo>.git
+git push -u origin main        # upload; -u remembers the link
 ```
 
-Den **frisch erzeugten Stand als ersten Commit** festhalten, bevor
-eigener Code dazukommt — dann trennt die Historie für immer sauber
-zwischen "hat das Werkzeug erzeugt" und "haben wir geändert".
+Record the **freshly created state as the first commit**, before own code is added — then
+the history separates cleanly, forever, between "the tool created this" and "we changed
+this".
 
-Die drei Kontrollbefehle für den Alltag (kosten nichts, ändern nichts):
+The three everyday check commands (they cost nothing and change nothing):
 
 ```bash
-git status          # Welche Dateien sind geaendert/neu? Wo stehe ich?
-git diff            # Was GENAU wurde geaendert (Zeile fuer Zeile)? Beenden: q
-git log --oneline   # Die Historie: ein Commit pro Zeile
+git status          # Which files are changed/new? Where am I?
+git diff            # What EXACTLY changed (line by line)? Quit: q
+git log --oneline   # The history: one commit per line
 ```
 
-Angewöhnen: **vor jedem Commit einmal `git status` und `git diff`** —
-committen, was man gesehen und verstanden hat, nicht blind. In VS Code
-geht dasselbe über die Quellcodeverwaltung (Strg+Umschalt+G) mit
-Seite-an-Seite-Vergleich.
+Make it a habit: **`git status` and `git diff` before every commit** — commit what you have
+seen and understood, not blindly. In VS Code the same works through Source Control
+(Ctrl+Shift+G) with a side-by-side comparison.
 
-#### Serienstände veröffentlichen: GitHub-Releases
+#### Publishing production states: GitHub releases
 
-Binärdateien gehören nicht ins Repository — `build*/` steht ja in der
-.gitignore. Trotzdem soll ein ausgelieferter Stand dauerhaft
-griffbereit sein. Dafür gibt es **Releases**: Sie hängen Dateien an
-einen Tag, also an exakt den Quellstand, aus dem sie gebaut wurden.
+Binary files do not belong in the repository — `build*/` is in .gitignore. Still, a
+shipped state should stay at hand permanently. That is what **releases** are for: they
+attach files to a tag, i.e. to exactly the source state they were built from.
 
 ```bash
-git tag -a v1.0 -m "v1.0 - gebaut mit ESP-IDF v6.0.2"
+git tag -a v1.0 -m "v1.0 - built with ESP-IDF v6.0.2"
 git push origin v1.0
-gh release create v1.0 build-release/Projekt123-v1.0-merged.bin \
-   --title "v1.0" --notes "Erste Serienversion. Gebaut mit ESP-IDF v6.0.2."
+gh release create v1.0 build-release/Project123-v1.0-merged.bin \
+   --title "v1.0" --notes "First production version. Built with ESP-IDF v6.0.2."
 ```
 
-Alternativ im Browser: Repo-Seite → **Releases** → *Draft a new release*
-→ Tag wählen → Beschreibung → Datei per Drag & Drop anhängen →
-*Publish release*.
+Alternatively in the browser: repo page → **Releases** → *Draft a new release* → choose
+the tag → description → attach the file by drag and drop → *Publish release*.
 
-#### Zusammenarbeit: Wie ein Kollege einsteigt
+#### Working together: how a colleague joins
 
-1. **Zugriff geben:** github.com → *Settings → Collaborators → Add
-   people* (bei privaten Repos; öffentliche kann jeder lesen).
-2. **Rechner einrichten** nach Teil 1 — mit **derselben ESP-IDF-Version,
-   die im README steht**.
-3. **Projekt holen und Umgebung testen:**
+1. **Grant access:** github.com → *Settings → Collaborators → Add people* (for private
+   repos; public ones anyone can read).
+2. **Set up the machine** following Part 1 — with **the same ESP-IDF version that is in
+   the README**.
+3. **Get the project and test the environment:**
 
 ```bash
-git clone https://github.com/<benutzer>/<repo>.git
+git clone https://github.com/<user>/<repo>.git
 cd <repo>
 idf.py -B build-debug -D SDKCONFIG=sdkconfig.debug \
        -D SDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.defaults.debug" build
 ```
 
-   Nutzt das Projekt Git-Submodule, gehört `--recurse-submodules` an das
-   `clone`. Der erste Build ist zugleich der Umgebungstest: Die Größen
-   müssen den Referenzwerten im README entsprechen.
+   If the project uses Git submodules, add `--recurse-submodules` to the `clone`. The
+   first build is also the environment test: the sizes must match the reference values in
+   the README.
 
-**Der tägliche Rhythmus zu zweit — drei Regeln:** vor Arbeitsbeginn
-`git pull`; klein und oft committen und pushen; nur gebaute Stände
-pushen (`main` muss für alle jederzeit baubar sein).
+**The daily rhythm for two — three rules:** `git pull` before starting work; commit and
+push small and often; only push states that build (`main` must be buildable for everyone
+at any time).
 
-**Wenn der Push abgelehnt wird** (`rejected — fetch first`): kein Fehler,
-der Kollege war nur schneller. `git pull` holt und verschmilzt. Haben
-beide dieselben Zeilen angefasst, entsteht ein **Merge-Konflikt**: Git
-markiert die Stelle mit `<<<<<<<`, `=======`, `>>>>>>>`; VS Code bietet
-dafür einen Merge-Editor mit Knöpfen. Vorgehen: Konflikt inhaltlich
-entscheiden, Marker restlos entfernen, **bauen**, `git add`,
-`git commit`, `git push`.
+**When the push is rejected** (`rejected — fetch first`): not an error, the colleague was
+just faster. `git pull` fetches and merges. If both touched the same lines, a **merge
+conflict** occurs: Git marks the spot with `<<<<<<<`, `=======`, `>>>>>>>`; VS Code offers
+a merge editor with buttons. Procedure: decide the conflict on content, remove the markers
+completely, **build**, `git add`, `git commit`, `git push`.
 
-**Konflikte klein halten — zwei projektspezifische Absprachen:**
+**Keeping conflicts small — two project-specific agreements:**
 
-- Code in Komponenten aufteilen (siehe Struktur-Exkurs) — wer an
-  verschiedenen Komponenten arbeitet, kollidiert gar nicht erst.
-- **`sdkconfig.defaults` und `partitions.csv` ändert immer nur einer zur
-  Zeit** und kündigt es an: Diese Dateien wirken sich auf das gesamte
-  Projekt aus.
+- Split the code into components (see the structure side note) — whoever works on
+  different components does not collide in the first place.
+- **Only one person changes `sdkconfig.defaults` and `partitions.csv` at a time**, and
+  announces it: these files affect the whole project.
 
-**Branches und Pull Requests** sind der nächste Schritt, sobald das Team
-wächst oder eine riskante Änderung ansteht: `git switch -c feature/ota`,
-arbeiten, `git push -u origin feature/ota`, auf GitHub "Compare & pull
-request" — der Kollege sieht das komplette Diff, kommentiert an den
-Zeilen, und erst nach Freigabe wird nach `main` gemergt. Eine Regel gilt
-immer: **niemals `git push --force` auf `main`**.
+**Branches and pull requests** are the next step once the team grows or a risky change is
+coming: `git switch -c feature/ota`, work, `git push -u origin feature/ota`, "Compare &
+pull request" on GitHub — the colleague sees the complete diff, comments on the lines, and
+only after approval is it merged into `main`. One rule always applies: **never
+`git push --force` on `main`**.
 
 ---
 
-## Teil 3: Der tägliche Arbeitszyklus
+## Part 3: The daily work cycle
 
 ```
-Code aendern -> speichern -> bauen -> flashen + Monitor -> git status/diff -> committen -> pushen
+change code -> save -> build -> flash + monitor -> git status/diff -> commit -> push
 ```
 
-- Bauen und flashen:
-  `idf.py -B build-debug ... build` bzw. `idf.py -p /dev/ttyACM0 -B build-debug flash monitor`
-  (oder die Aufgaben aus `tasks.json`, Strg+Umschalt+B).
-- Der **Monitor ist das Hauptdiagnosewerkzeug**: `ESP_LOGI`-Ausgaben,
-  und bei einem Absturz übersetzt er die Rückverfolgung automatisch in
-  Dateinamen und Zeilennummern. JTAG-Debugging kommt erst dann ins
-  Spiel, wenn Logging nicht mehr reicht.
-- Committen: `git add -u` (geänderte, bereits versionierte Dateien),
-  `git add <neue Datei>`, `git commit -m "..."`, `git push`.
+- Build and flash: `idf.py -B build-debug ... build` or
+  `idf.py -p <PORT> -B build-debug flash monitor` (or the tasks from `tasks.json`,
+  Ctrl+Shift+B).
+- The **monitor is the main diagnostic tool**: `ESP_LOGI` output, and after a crash it
+  automatically translates the backtrace into file names and line numbers. JTAG debugging
+  only comes in when logging is no longer enough.
+- Commit: `git add -u` (changed, already versioned files), `git add <new file>`,
+  `git commit -m "..."`, `git push`.
 
-#### Beispiel: kompletter Durchlauf vom Debug bis zur Auslieferung
+#### Example: a complete run from Debug to delivery
 
-Wichtigste Erkenntnis vorweg: **Für den Wechsel von Debug auf Release
-wird KEINE Quelldatei geändert.** Genau dafür gibt es die zwei Profile —
-derselbe Code, zwei Übersetzungen.
+The most important insight first: **switching from Debug to Release changes NO source
+file.** That is exactly what the two profiles are for — the same code, two translations.
 
-**Schritt 1 — Entwickeln, alles im Debug:**
+**Step 1 — develop, all in Debug:**
 
 ```bash
 idf.py -B build-debug -D SDKCONFIG=sdkconfig.debug \
        -D SDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.defaults.debug" build
-idf.py -p /dev/ttyACM0 -B build-debug flash monitor
+idf.py -p <PORT> -B build-debug flash monitor
 ```
 
-**Schritt 2 — Release bauen (identischer Quellstand):**
+**Step 2 — build the Release (identical source state):**
 
 ```bash
 idf.py -B build-release -D SDKCONFIG=sdkconfig.release \
        -D SDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.defaults.release" build
 ```
 
-Ergebnis: kleineres Abbild, `ESP_LOGI`/`ESP_LOGD` sind verschwunden —
-ohne dass eine Datei angefasst wurde.
+Result: a smaller image, `ESP_LOGI`/`ESP_LOGD` are gone — without touching any file.
 
-**Schritt 3 — DIESEN Build flashen und auf der Hardware validieren:**
+**Step 3 — flash THIS build and validate it on the hardware:**
 
 ```bash
-idf.py -p /dev/ttyACM0 -B build-release flash monitor
+idf.py -p <PORT> -B build-release flash monitor
 ```
 
-**Schritt 4 — Sammelabbild erzeugen, festschreiben, veröffentlichen:**
+**Step 4 — create the merged image, commit, publish:**
 
 ```bash
-cd build-release && esptool.py --chip esp32s3 merge_bin -o Projekt123-v1.0-merged.bin @flash_args && cd ..
-git tag -a v1.0 -m "v1.0 - gebaut mit ESP-IDF v6.0.2"
+cd build-release && esptool.py --chip esp32s3 merge_bin -o Project123-v1.0-merged.bin @flash_args && cd ..
+git tag -a v1.0 -m "v1.0 - built with ESP-IDF v6.0.2"
 git push origin v1.0
-gh release create v1.0 build-release/Projekt123-v1.0-merged.bin --title "v1.0" --notes "Erste Serienversion."
+gh release create v1.0 build-release/Project123-v1.0-merged.bin --title "v1.0" --notes "First production version."
 ```
 
-#### Konfiguration ändern (menuconfig, Partitionen, Komponenten)
+#### Changing the configuration (menuconfig, partitions, components)
 
-Das ESP32-Gegenstück zur "Hardware-Änderung": Alles, was das ganze
-Projekt betrifft, wird bewusst und getrennt festgeschrieben.
+The ESP32 counterpart to a "hardware change": everything that affects the whole project is
+committed deliberately and separately.
 
-**Schritt 0 — sauberer Ausgangspunkt:** `git status` muss leer sein,
-sonst erst committen. Nur so zeigt das Diff ausschließlich die neue
-Änderung.
+**Step 0 — clean starting point:** `git status` must be empty, otherwise commit first. Only
+then does the diff show exclusively the new change.
 
-**Schritt 1 — Ändern:** `idf.py menuconfig`, Option umstellen, speichern.
+**Step 1 — change:** `idf.py menuconfig`, change the option, save.
 
-**Schritt 2 — Dauerhaft machen:** Die geänderte Option zusätzlich in
-`sdkconfig.defaults` eintragen (sonst ist sie beim nächsten frischen
-Klon weg). Den passenden Namen findet man in `menuconfig` mit `?` bei
-markierter Option oder durch Vergleich:
+**Step 2 — make it permanent:** also add the changed option to `sdkconfig.defaults`
+(otherwise it is gone in the next fresh clone). You find the right name in `menuconfig`
+with `?` on the selected option, or by comparing:
 
 ```bash
 git diff sdkconfig.defaults
 ```
 
-**Schritt 3 — Bauen und testen:**
+**Step 3 — build and test:**
 
 ```bash
-idf.py -B build-debug ... build      # muss durchlaufen
-idf.py -p /dev/ttyACM0 -B build-debug flash monitor
+idf.py -B build-debug ... build      # must succeed
+idf.py -p <PORT> -B build-debug flash monitor
 ```
 
-Niemals einen ungebauten Stand committen — sonst liegt ein kaputter
-Zwischenstand in der Historie.
+Never commit an unbuilt state — otherwise a broken intermediate state sits in the history.
 
-**Schritt 4 — Festschreiben:**
+**Step 4 — commit:**
 
 ```bash
 git add -u
-git commit -m "Konfiguration: FreeRTOS-Tick auf 1000 Hz"
+git commit -m "Configuration: FreeRTOS tick to 1000 Hz"
 git push
 ```
 
-#### Und wenn etwas schiefging? Rückgängig machen in drei Stufen
+#### And if something went wrong? Undo in three levels
 
-*Stufe 1 — noch NICHT committet:*
+*Level 1 — NOT committed yet:*
 
 ```bash
-git restore main/main.c    # eine Datei auf den letzten Commit zuruecksetzen
-git restore .              # ALLE offenen Aenderungen verwerfen (endgueltig!)
+git restore main/main.c    # reset one file to the last commit
+git restore .              # discard ALL open changes (final!)
 ```
 
-Klick-Weg: Quellcodeverwaltung → Pfeil-Symbol ("Änderungen verwerfen").
+Click path: Source Control → arrow icon ("Discard Changes").
 
-*Stufe 2 — schon committet:* nicht löschen, sondern umkehren.
-`git revert` erzeugt einen neuen Commit, der den alten exakt rückgängig
-macht; die Historie bleibt vollständig und ehrlich:
+*Level 2 — already committed:* do not delete, reverse. `git revert` creates a new commit
+that exactly undoes the old one; the history stays complete and honest:
 
 ```bash
-git log --oneline          # Historie; vorne der Kurz-Hash (z. B. a1b2c3d)
-git revert a1b2c3d         # diesen Commit umkehren
+git log --oneline          # history; the short hash first (e.g. a1b2c3d)
+git revert a1b2c3d         # reverse this commit
 git push
 ```
 
-*Stufe 3 — nur nachschauen oder eine Datei zurückholen:*
+*Level 3 — just look, or bring back one file:*
 
 ```bash
-git checkout a1b2c3d                        # alten Stand ansehen ("detached HEAD",
-                                            #   nur Leseausflug - hier nichts committen)
-git checkout main                           # zurueck in die Gegenwart
-git restore --source a1b2c3d main/main.c    # nur EINE Datei aus einem alten Commit holen
+git checkout a1b2c3d                        # look at the old state ("detached HEAD",
+                                            #   a read-only trip - do not commit here)
+git checkout main                           # back to the present
+git restore --source a1b2c3d main/main.c    # bring just ONE file from an old commit
 ```
 
-Klick-Weg für die Datei-Historie: Datei im Explorer markieren → unten
-die **Zeitachse (Timeline)** aufklappen.
+Click path for a file's history: select the file in the Explorer → expand the **Timeline**
+at the bottom.
 
-Was es bewusst NICHT braucht: `git reset --hard` wirft committete
-Historie unwiederbringlich weg — `revert` und `restore` decken alles ab
-und bleiben nachvollziehbar.
+What we deliberately do NOT need: `git reset --hard` throws committed history away
+irretrievably — `revert` and `restore` cover everything and stay traceable.
 
 ---
 
-## Exkurs: Die Chip-Familien im Vergleich
+## Side note: the chip families compared
 
-Alle hier genannten Chips werden mit demselben ESP-IDF und denselben
-Befehlen entwickelt — der Unterschied liegt in Rechenkern, Toolchain und
-vor allem darin, ob sie **JTAG und USB an Bord** haben.
+All chips named here are developed with the same ESP-IDF and the same commands — the
+difference is in the CPU core, the toolchain and above all whether they have **JTAG and USB
+on board**.
 
-| Chip | Kern(e) | Toolchain | `set-target` | USB-JTAG eingebaut | DFU |
+| Chip | Core(s) | Toolchain | `set-target` | Built-in USB-JTAG | DFU |
 |---|---|---|---|---|---|
-| **ESP32** (klassisch) | 2× Xtensa LX6 | xtensa-esp-elf-gcc | `esp32` | nein — externe Sonde nötig | nein |
-| **ESP32-S2** | 1× Xtensa LX7 | xtensa-esp-elf-gcc | `esp32s2` | ja | **ja** |
-| **ESP32-S3** | 2× Xtensa LX7 | xtensa-esp-elf-gcc | `esp32s3` | ja | **ja** |
-| **ESP32-C3** | 1× RISC-V | riscv32-esp-elf-gcc | `esp32c3` | ja | nein |
-| **ESP32-C6** | 1× RISC-V | riscv32-esp-elf-gcc | `esp32c6` | ja | nein |
+| **ESP32** (classic) | 2× Xtensa LX6 | xtensa-esp-elf-gcc | `esp32` | no — external probe needed | no |
+| **ESP32-S2** | 1× Xtensa LX7 | xtensa-esp-elf-gcc | `esp32s2` | yes | **yes** |
+| **ESP32-S3** | 2× Xtensa LX7 | xtensa-esp-elf-gcc | `esp32s3` | yes | **yes** |
+| **ESP32-C3** | 1× RISC-V | riscv32-esp-elf-gcc | `esp32c3` | yes | no |
+| **ESP32-C6** | 1× RISC-V | riscv32-esp-elf-gcc | `esp32c6` | yes | no |
 
-Was das praktisch bedeutet:
+What that means in practice:
 
-- **ESP32 (klassisch):** größte Modul- und Board-Auswahl, sehr
-  erprobt, WLAN 4 + Bluetooth Classic/BLE. Zum Flashen sitzt auf den
-  Boards ein USB-UART-Wandler (erscheint als `/dev/ttyUSB0`). Für echtes
-  JTAG-Debugging braucht es eine externe Sonde (z. B. ESP-Prog, ~30 €) —
-  in der Praxis arbeiten die meisten hier ausschließlich mit dem
-  seriellen Monitor.
-- **ESP32-S3:** zwei Kerne, viel RAM, PSRAM-Unterstützung, BLE, und —
-  für die Entwicklung entscheidend — **USB-Serial-JTAG an Bord**:
-  flashen, monitoren und debuggen über ein einziges USB-Kabel
-  (`/dev/ttyACM0`), ohne Zusatzhardware. Zusätzlich DFU-fähig. Wer die Wahl
-  hat und Wert auf komfortables Debuggen und USB-Updates legt, ist hier
-  richtig.
-- **ESP32-C3:** günstig, sparsam, ein RISC-V-Kern, BLE, USB-JTAG an
-  Bord. Ideal für einfache, stromsparende Geräte.
-- **ESP32-C6:** wie C3, aber mit **WLAN 6 sowie Thread und Zigbee** —
-  der Chip für moderne Gebäude- und Sensornetze (Matter).
+- **ESP32 (classic):** the biggest choice of modules and boards, very proven, Wi-Fi 4 +
+  Bluetooth Classic/BLE. For flashing, the boards carry a USB-UART converter (appears as
+  `/dev/ttyUSB0` or e.g. `COM3`). Real JTAG debugging needs an external probe (e.g.
+  ESP-Prog, ~€30) — in practice most people work with the serial monitor only.
+- **ESP32-S3:** two cores, lots of RAM, PSRAM support, BLE, and — decisive for development
+  — **USB-Serial-JTAG on board**: flash, monitor and debug over a single USB cable
+  (`/dev/ttyACM0` or e.g. `COM5`), without extra hardware. DFU-capable as well. If you have
+  the choice and value convenient debugging and USB updates, this is the one.
+- **ESP32-C3:** cheap, frugal, one RISC-V core, BLE, USB-JTAG on board. Ideal for simple,
+  low-power devices.
+- **ESP32-C6:** like the C3, but with **Wi-Fi 6 plus Thread and Zigbee** — the chip for
+  modern building and sensor networks (Matter).
 
-Der Chip-Wechsel im Projekt ist ein einziger Befehl
-(`idf.py set-target esp32c6`) — dabei wird aber die Konfiguration neu
-erzeugt. Genau deshalb gehören alle bewussten Einstellungen in
-`sdkconfig.defaults` und nicht nur in die generierte `sdkconfig`.
+Changing the chip in a project is a single command (`idf.py set-target esp32c6`) — but it
+regenerates the configuration. That is exactly why all deliberate settings belong in
+`sdkconfig.defaults` and not only in the generated `sdkconfig`.
 
 ---
 
-## Exkurs: Fehlersuche — Monitor, Absturzanalyse, JTAG
+## Side note: debugging — monitor, crash analysis, JTAG
 
-Auf dem ESP32 gibt es drei Stufen der Fehlersuche. Die meisten Probleme
-löst Stufe 1 — deshalb in dieser Reihenfolge vorgehen.
+On the ESP32 there are three levels of debugging. Most problems are solved by level 1 — so
+go in this order.
 
-**Stufe 1: Serieller Monitor und Logging.** `idf.py monitor` zeigt die
-`ESP_LOG...`-Ausgaben. Das ist auf dem ESP32 kein Notbehelf, sondern das
-übliche Vorgehen: Das System läuft mit FreeRTOS, WLAN-Stacks und
-Interrupts weiter, während man zusieht — ein Breakpoint würde genau das
-verhindern (und bei aktivem WLAN sogar Verbindungsabbrüche auslösen).
+**Level 1: serial monitor and logging.** `idf.py monitor` shows the `ESP_LOG...` output. On
+the ESP32 this is not a stopgap but the usual approach: the system keeps running with
+FreeRTOS, Wi-Fi stacks and interrupts while you watch — a breakpoint would prevent exactly
+that (and with Wi-Fi active even cause connection drops).
 
-**Stufe 2: Absturzanalyse.** Stürzt die Firmware ab, gibt der Chip eine
-Meldung wie `Guru Meditation Error: Core 0 panic'ed (LoadProhibited)`
-samt Rückverfolgung aus. **Solange man `idf.py monitor` benutzt**,
-übersetzt dieser die Adressen automatisch in Funktionsnamen, Dateien und
-Zeilennummern — in einem beliebigen Terminalprogramm sieht man
-stattdessen nur Zahlen. Das ist der wichtigste Grund, den mitgelieferten
-Monitor zu verwenden. Für Abstürze im Feld lässt sich zusätzlich der
-**Core-Dump** aktivieren (`menuconfig` → Core dump → Flash), der beim
-nächsten Start ausgelesen werden kann.
+**Level 2: crash analysis.** When the firmware crashes, the chip prints a message like
+`Guru Meditation Error: Core 0 panic'ed (LoadProhibited)` with a backtrace. **As long as you
+use `idf.py monitor`**, it translates the addresses automatically into function names,
+files and line numbers — in any other terminal program you only see numbers. That is the
+most important reason to use the bundled monitor. For crashes in the field you can also
+enable the **core dump** (`menuconfig` → Core dump → Flash), which can be read out on the
+next boot.
 
-**Stufe 3: JTAG-Debugging** (Breakpoints, Einzelschritt, Variablen). Bei
-S3/C3/C6 ohne Zusatzhardware:
+**Level 3: JTAG debugging** (breakpoints, single-stepping, variables). On S3/C3/C6 without
+extra hardware:
 
 ```bash
-idf.py -B build-debug openocd          # in einem Terminal laufen lassen
-idf.py -B build-debug gdb              # in einem zweiten Terminal
+idf.py -B build-debug openocd          # keep running in one terminal
+idf.py -B build-debug gdb              # in a second terminal
 ```
 
-Bequemer über VS Code: F5 mit der Konfiguration aus Abschnitt 2.6. Beim
-klassischen ESP32 ist dafür eine externe Sonde (ESP-Prog) nötig, die
-mit vier Leitungen (TMS, TCK, TDI, TDO) plus GND am Board hängt; die
-passende OpenOCD-Konfiguration steht dann in `idf.openOcdConfigs`.
+More conveniently in VS Code: F5 with the configuration from section 2.6. The classic ESP32
+needs an external probe (ESP-Prog) for this, connected to the board with four lines (TMS,
+TCK, TDI, TDO) plus GND; the matching OpenOCD configuration then goes into
+`idf.openOcdConfigs`.
 
-Zwei Punkte, die man beim JTAG-Debuggen auf dem ESP32 kennen muss:
-Erstens muss der geflashte Stand zum ELF auf der Platte passen — also
-erst flashen, dann debuggen. Zweitens vertragen sich lange Haltepunkte
-schlecht mit aktiven Funkverbindungen und Watchdogs; für zeitkritische
-Abläufe ist Logging oft aussagekräftiger als ein Breakpoint.
+Two things to know about JTAG debugging on the ESP32: first, the flashed state must match
+the ELF on disk — so flash first, then debug. Second, long breakpoints do not get along well
+with active radio connections and watchdogs; for time-critical sequences, logging is often
+more telling than a breakpoint.
 
 ---
 
-## Exkurs: Komponenten und Bibliotheken einbinden
+## Side note: adding components and libraries
 
-Fremdcode kommt bei ESP-IDF auf drei Wegen ins Projekt. Der erste ist
-der Normalfall.
+Third-party code gets into an ESP-IDF project in three ways. The first is the normal case.
 
-**Weg 1: Component Manager (empfohlen).** ESP-IDF hat eine offizielle
-Komponentenregistrierung; Abhängigkeiten werden deklariert und
-automatisch geladen:
+**Way 1: Component Manager (recommended).** ESP-IDF has an official component registry;
+dependencies are declared and downloaded automatically:
 
 ```bash
 idf.py add-dependency "espressif/led_strip^2.5.0"
 ```
 
-Das trägt die Abhängigkeit in `main/idf_component.yml` ein, lädt die
-Komponente beim nächsten Build nach `managed_components/` und schreibt
-die exakt verwendeten Versionen in **`dependencies.lock`**. Wichtig für
-die Reproduzierbarkeit: **`dependencies.lock` gehört ins Repository**,
-`managed_components/` nicht (Letzteres wird jederzeit neu geladen).
-Damit baut jeder Kollege garantiert mit denselben Fremdkomponenten.
+This adds the dependency to `main/idf_component.yml`, downloads the component into
+`managed_components/` on the next build, and writes the exact versions used into
+**`dependencies.lock`**. Important for reproducibility: **`dependencies.lock` belongs in the
+repository**, `managed_components/` does not (it is downloaded again at any time). That way
+every colleague is guaranteed to build with the same third-party components.
 
-**Weg 2: Git-Submodule.** Sinnvoll für eigenen, projektübergreifend
-genutzten Firmencode oder für Bibliotheken, die nicht in der
-Registrierung stehen:
+**Way 2: Git submodules.** Useful for your own code shared across projects, or for
+libraries not in the registry:
 
 ```bash
 git submodule add https://github.com/<...>/<lib>.git components/<lib>
 cd components/<lib> && git checkout v2.3.0 && cd ../..
-git add . && git commit -m "Komponente <lib> v2.3.0 eingebunden"
+git add . && git commit -m "Add component <lib> v2.3.0"
 ```
 
-Ein Submodule speichert im eigenen Repo nicht die fremden Dateien,
-sondern nur einen **Zeiger** auf ein exaktes Commit/Tag — die Version
-ist damit technisch garantiert, nicht bloß notiert. Updates sind ein
-Mini-Commit ("v2.3.0 → v2.4.0") statt eines Riesen-Diffs aus
-Ordner-löschen-und-neu-kopieren, bei dem lokal hineingeflickte
-Änderungen unbemerkt überschrieben würden. Kollegen klonen solche
-Projekte mit `git clone --recurse-submodules`.
+A submodule does not store the foreign files in your repo, only a **pointer** to an exact
+commit/tag — the version is technically guaranteed, not merely noted. Updates are a mini
+commit ("v2.3.0 → v2.4.0") instead of a giant diff from delete-folder-and-copy-again, in
+which local patches would be silently overwritten. Colleagues clone such projects with
+`git clone --recurse-submodules`.
 
-**Weg 3: Einfach hineinkopieren ("Vendoring").** Ordner unter
-`components/` legen, fertig. Ehrlich gesagt der Weg, der am häufigsten
-Ärger macht: Die Version ist unsichtbar, Updates sind riskant. Er ist
-dann richtig, wenn der Code klein ist, ohnehin angepasst wird und
-dauerhaft zum Projekt gehört.
+**Way 3: just copy it in ("vendoring").** Put a folder under `components/`, done. Honestly
+the way that causes trouble most often: the version is invisible, updates are risky. It is
+right when the code is small, gets adapted anyway and permanently belongs to the project.
 
-Faustregel: **Aus der Registrierung → Component Manager. Eigener oder
-externer Git-Code → Submodule mit Versions-Tag. Nur was wirklich
-Projekteigentum wird → Kopie.**
+Rule of thumb: **from the registry → Component Manager. Own or external Git code →
+submodule with a version tag. Only what really becomes project property → copy.**
 
-*Update-Ablauf im Vergleich:* Beim Component Manager ändert
-`idf.py update-dependencies` (bzw. eine angepasste Version in
-`idf_component.yml`) die Datei `dependencies.lock` — das `git diff` ist
-kurz und zeigt exakt die Versionssprünge. Beim Submodule wechselt man im
-Unterordner den Tag; das Diff im Hauptprojekt besteht aus **einer**
-Zeile (`-Subproject commit …` / `+Subproject commit …`). Was sich
-inhaltlich geändert hat, liest man in beiden Fällen im Änderungsprotokoll
-des Fremdprojekts. Danach: bauen, auf der Hardware gegentesten, als
-eigenen Commit festschreiben.
+*Update procedure compared:* with the Component Manager, `idf.py update-dependencies` (or an
+adjusted version in `idf_component.yml`) changes `dependencies.lock` — the `git diff` is
+short and shows exactly the version jumps. With a submodule you switch the tag in the
+subfolder; the diff in the main project is **one** line (`-Subproject commit …` /
+`+Subproject commit …`). What changed in content you read in the third-party project's
+changelog in both cases. Then: build, test against the hardware, commit as a separate commit.
 
 ---
 
-## Exkurs: Projektstruktur — Komponenten statt alles in main.c
+## Side note: project structure — components instead of everything in main.c
 
-Ein frisch erzeugtes Projekt hat nur `main/main.c`. Für alles jenseits
-eines Testprogramms lohnt es sich, den Code in **Komponenten** zu
-schneiden — das ESP-IDF-Gegenstück zu Modulen:
+A freshly created project only has `main/main.c`. For anything beyond a test program it pays
+to cut the code into **components** — the ESP-IDF counterpart to modules:
 
 ```
-Projekt123/
-├── CMakeLists.txt              # Projekt-Wurzel
-├── sdkconfig.defaults          # bewusste Einstellungen (versioniert)
+Project123/
+├── CMakeLists.txt              # project root
+├── sdkconfig.defaults          # deliberate settings (versioned)
 ├── sdkconfig.defaults.debug
 ├── sdkconfig.defaults.release
-├── partitions.csv              # eigene Partitionstabelle (optional)
-├── dependencies.lock           # exakte Versionen der Fremdkomponenten
+├── partitions.csv              # own partition table (optional)
+├── dependencies.lock           # exact versions of third-party components
 ├── main/
 │   ├── CMakeLists.txt
-│   ├── idf_component.yml       # Abhaengigkeiten (Component Manager)
-│   └── main.c                  # nur noch Ablauflogik
+│   ├── idf_component.yml       # dependencies (Component Manager)
+│   └── main.c                  # only the flow logic
 └── components/
     ├── sensor/
     │   ├── CMakeLists.txt
     │   ├── sensor.c
     │   └── include/sensor.h
-    └── anzeige/
+    └── display/
         ├── CMakeLists.txt
-        ├── anzeige.c
-        └── include/anzeige.h
+        ├── display.c
+        └── include/display.h
 ```
 
-Eine Komponente registriert sich in ihrer eigenen `CMakeLists.txt`:
+A component registers itself in its own `CMakeLists.txt`:
 
 ```cmake
 idf_component_register(SRCS "sensor.c"
@@ -1129,35 +1123,30 @@ idf_component_register(SRCS "sensor.c"
                        REQUIRES driver esp_timer)
 ```
 
-`SRCS` sind die Quelldateien, `INCLUDE_DIRS` die Ordner mit den
-öffentlichen Headern (dieser Pfad wird für alle sichtbar, die die
-Komponente benutzen), `REQUIRES` nennt die benötigten anderen
-Komponenten. Mehr braucht es nicht — ESP-IDF findet alles unter
-`components/` automatisch, es muss **nichts** in der Wurzel-CMakeLists
-eingetragen werden.
+`SRCS` are the source files, `INCLUDE_DIRS` the folders with the public headers (this path
+becomes visible to everyone using the component), `REQUIRES` names the other components
+needed. Nothing more is needed — ESP-IDF finds everything under `components/`
+automatically, **nothing** has to be added to the root CMakeLists.
 
-Vorteile: Auffindbarkeit ("wo ist der Sensor?" → `components/sensor`),
-kleine und präzise `git diff`s, weniger Konflikte bei Teamarbeit,
-klare Schnittstellen über die Header — und einzelne Komponenten lassen
-sich später per Submodule in andere Projekte übernehmen. Nachteil: ein
-paar Dateien mehr, was in der Praxis niemanden stört.
+Pros: findability ("where is the sensor?" → `components/sensor`), small and precise
+`git diff`s, fewer conflicts in team work, clear interfaces through the headers — and single
+components can later be taken into other projects as submodules. Con: a few more files,
+which bothers nobody in practice.
 
-Empfehlung: Bei jedem neuen Projekt von Anfang an so schneiden. Bei
-bestehenden Projekten lohnt der Umbau meist erst, wenn `main.c`
-unübersichtlich wird — dann Komponente für Komponente, jeweils als
-eigener Commit.
+Recommendation: cut every new project like this from the start. For existing projects the
+conversion usually only pays off when `main.c` becomes confusing — then component by
+component, each as its own commit.
 
 ---
 
-## Exkurs: OTA — Firmware-Updates im Feld über WLAN
+## Side note: OTA — firmware updates in the field over Wi-Fi
 
-Auf dem ESP32 ist der übliche Weg für Updates an ausgelieferten Geräten
-nicht USB, sondern **OTA** (Over-the-Air): Das Gerät lädt selbst ein
-neues Abbild und startet damit. Drei Bausteine gehören dazu:
+On the ESP32, the usual way to update shipped devices is not USB but **OTA**
+(over-the-air): the device downloads a new image itself and boots it. Three building blocks
+belong to it:
 
-**1. Partitionslayout.** Es braucht zwei App-Partitionen, damit das
-neue Abbild geschrieben werden kann, während das alte noch läuft. Dafür
-eine eigene `partitions.csv` anlegen (versioniert!):
+**1. Partition layout.** Two app partitions are needed so that the new image can be written
+while the old one is still running. Create your own `partitions.csv` for that (versioned!):
 
 ```
 # Name,   Type, SubType, Offset,  Size
@@ -1168,157 +1157,166 @@ ota_0,    app,  ota_0,   ,        1500K
 ota_1,    app,  ota_1,   ,        1500K
 ```
 
-und in `sdkconfig.defaults` aktivieren:
+and enable it in `sdkconfig.defaults`:
 
 ```
 CONFIG_PARTITION_TABLE_CUSTOM=y
 CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions.csv"
 ```
 
-Wichtig: Die App muss in **eine** dieser Partitionen passen — die
-Größen also großzügig, aber zum Flash-Bausteins des Moduls passend
-wählen.
+Important: the app must fit into **one** of these partitions — choose the sizes generously,
+but matching the flash chip of the module.
 
-**2. Ablauf im Gerät.** ESP-IDF bringt die Bibliothek `esp_https_ota`
-mit: Das Gerät prüft (z. B. per HTTPS und Versionsvergleich), ob ein
-neues Abbild vorliegt, lädt es in die freie Partition, markiert sie als
-Startpartition und startet neu. Schlägt der Start fehl oder meldet die
-neue Firmware sich nicht als "gut", fällt der Bootlader auf die alte
-Partition zurück (Rollback) — genau das macht OTA feldtauglich.
+**2. The sequence in the device.** ESP-IDF brings the library `esp_https_ota`: the device
+checks (e.g. via HTTPS and a version comparison) whether a new image is available, downloads
+it into the free partition, marks it as the boot partition and restarts. If the boot fails,
+or the new firmware does not report itself as "good", the bootloader falls back to the old
+partition (rollback) — exactly that makes OTA fit for the field.
 
-**3. Verteilung.** Die `.bin` der Anwendung (nicht das Sammelabbild!)
-wird auf einen Server gelegt. Praktischerweise ist das exakt die Datei,
-die auch am GitHub-Release hängt — Version und Abbild bleiben so
-verknüpft.
+**3. Distribution.** The application's `.bin` (not the merged image!) is put on a server.
+Conveniently, that is exactly the file that is also attached to the GitHub release — so
+version and image stay linked.
 
-Sicherheitshinweise, die zur Serienreife gehören: HTTPS mit geprüftem
-Zertifikat verwenden, in der Firmware eine **Versionsprüfung** einbauen
-(kein Downgrade), und für Produkte mit erhöhtem Schutzbedarf **Secure
-Boot** und **Flash-Verschlüsselung** einschalten — beides erst nach
-gründlicher Lektüre der Espressif-Dokumentation, da diese Optionen
-teilweise unwiderruflich in den Chip gebrannt werden.
+Security notes that belong to production readiness: use HTTPS with a verified certificate,
+build a **version check** into the firmware (no downgrade), and for products with higher
+protection needs enable **Secure Boot** and **flash encryption** — both only after reading
+the Espressif documentation thoroughly, since these options are partly burned into the chip
+irreversibly.
 
-Wer USB-Updates bevorzugt: Bei ESP32-S2/S3 ist zusätzlich der DFU-Weg
-möglich (Abschnitt 2.5), bei allen Chips das Flashen über die serielle
-Schnittstelle.
+If you prefer USB updates: on ESP32-S2/S3 the DFU way is possible too (section 2.5), on all
+chips flashing over the serial port.
 
 ---
 
-## Teil 4: Checkliste für jedes neue Projekt
+## Part 4: Checklist for every new project
 
-- [ ] ESP-IDF-Umgebung im Terminal aktiviert (`get_idf` / ESP-IDF-PowerShell)
-- [ ] Projekt mit `idf.py create-project` angelegt, Name und Pfad ohne
-      Leerzeichen/Umlaute
-- [ ] `idf.py set-target <chip>` als ERSTES ausgeführt
-- [ ] Erster Build läuft, Flashen und Monitor getestet
-- [ ] Bewusste Einstellungen in `sdkconfig.defaults` (nicht nur in `sdkconfig`)
-- [ ] Debug- und Release-Profil angelegt (`sdkconfig.defaults.debug/.release`)
-- [ ] `.gitignore`, `.vscode/`, `README.md` ergänzt — inkl. **ESP-IDF-Version**
-      und Referenz-Buildgrößen
-- [ ] Erzeugter Stand = erster Commit, Repo auf GitHub, Push erfolgreich
-- [ ] Code in Komponenten geschnitten statt alles in `main.c`
-- [ ] `dependencies.lock` versioniert (falls Fremdkomponenten genutzt)
-- [ ] Bei OTA-Produkten: eigene `partitions.csv` versioniert, Rollback getestet
-- [ ] Release-Build gebaut, auf Hardware validiert, getaggt und als
-      GitHub-Release veröffentlicht
+- [ ] ESP-IDF environment activated in the terminal (`get_idf` / ESP-IDF PowerShell)
+- [ ] Project created with `idf.py create-project`, name and path without spaces/umlauts
+- [ ] `idf.py set-target <chip>` run FIRST
+- [ ] First build runs, flashing and monitor tested
+- [ ] Deliberate settings in `sdkconfig.defaults` (not only in `sdkconfig`)
+- [ ] Debug and Release profiles created (`sdkconfig.defaults.debug/.release`)
+- [ ] `.gitignore`, `.vscode/`, `README.md` added — including the **ESP-IDF version** and
+      reference build sizes
+- [ ] On Windows: `git config --global core.autocrlf input` set (once per machine)
+- [ ] Created state = first commit, repo on GitHub, push successful
+- [ ] Code cut into components instead of everything in `main.c`
+- [ ] `dependencies.lock` versioned (if third-party components are used)
+- [ ] For OTA products: own `partitions.csv` versioned, rollback tested
+- [ ] Release build made, validated on hardware, tagged and published as a GitHub release
 
 ---
 
-## Teil 5: Troubleshooting — typische Fehler und ihre Lösung
+## Part 5: Troubleshooting — typical errors and how to fix them
 
-**"idf.py: Kommando nicht gefunden" / "wird nicht erkannt"**
-Die ESP-IDF-Umgebung ist in diesem Terminal nicht aktiviert — mit
-Abstand der häufigste Fehler. Siehe Abschnitt 1.2. Gilt auch für das
-Terminal in VS Code und für Aufgaben aus `tasks.json`.
+**"idf.py: command not found" / "is not recognized"**
+The ESP-IDF environment is not active in this terminal — by far the most common error. See
+section 1.2 (on Windows: open the terminal via the Start menu shortcut **ESP-IDF
+PowerShell**, or run `export.ps1`). This also applies to the terminal in VS Code and to
+tasks from `tasks.json`.
 
-**"Permission denied: '/dev/ttyACM0'"**
-Der Benutzer ist nicht in der Gruppe `dialout` (Schritt 1.3) — oder war
-es beim Anmelden noch nicht. `sudo usermod -aG dialout $USER`, dann ab-
-und wieder anmelden (`groups` zeigt die aktiven Gruppen).
+**Linux: "Permission denied: '/dev/ttyACM0'"**
+The user is not in the group `dialout` (step 1.3) — or was not yet when logging in.
+`sudo usermod -aG dialout $USER`, then log out and back in (`groups` shows the active
+groups).
 
-**Port verschwindet oder ist belegt (Fedora-Klassiker: ModemManager)**
-Fedora startet für serielle Geräte manchmal den ModemManager, der den
-Port kurz nach dem Anstecken für sich beansprucht — Flashen schlägt dann
-sporadisch fehl. Test: `sudo systemctl stop ModemManager`, dann erneut
-flashen. Dauerhafte Lösung: ModemManager deaktivieren
-(`sudo systemctl disable --now ModemManager`), falls kein Mobilfunkmodem
-genutzt wird.
+**Linux: the port disappears or is busy (Fedora classic: ModemManager)**
+Fedora sometimes starts ModemManager for serial devices, which grabs the port shortly after
+plugging in — flashing then fails sporadically. Test: `sudo systemctl stop ModemManager`,
+then flash again. Permanent fix: disable ModemManager
+(`sudo systemctl disable --now ModemManager`) if no cellular modem is used.
 
-**OpenOCD: "LIBUSB_ERROR_ACCESS" / findet den Debug-Port nicht**
-Die udev-Regeln fehlen (Schritt 1.3). Regeldatei kopieren, Regeln neu
-laden, Board ab- und wieder anstecken.
+**Linux: OpenOCD "LIBUSB_ERROR_ACCESS" / does not find the debug port**
+The udev rules are missing (step 1.3). Copy the rules file, reload the rules, unplug and
+replug the board.
 
-**Flashen scheitert: "Failed to connect to ESP32: Timed out waiting for packet header"**
-Der Chip ist nicht im Download-Modus. Abhilfe in dieser Reihenfolge:
-BOOT-Taste gedrückt halten, kurz RESET/EN drücken, BOOT loslassen, dann
-erneut flashen. Weitere Kandidaten: reines Ladekabel ohne Datenleitungen,
-zu hohe Baudrate (`idf.py -b 115200 flash`), belegter Port (läuft noch
-ein Monitor?), zu schwache Stromversorgung.
+**Windows: the build stops with mysterious path errors**
+Almost always spaces, umlauts or a path that is too long. ESP-IDF and projects belong in
+`C:\Espressif` and `C:\projects` — not under "Documents"/OneDrive. Also allow long paths in
+Windows (group policy or registry `LongPathsEnabled`).
 
-**Monitor zeigt nur wirre Zeichen**
-Falsche Baudrate — Vorgabe ist 115200 (`CONFIG_ESP_CONSOLE_UART_BAUDRATE`).
-Wirre Zeichen NUR in den ersten Zeilen sind dagegen normal: Das ist die
-Ausgabe des ROM-Bootladers mit anderer Baudrate.
+**Windows: no COM port in the Device Manager / device with a question mark**
+The driver of the USB-UART converter is missing (CP210x, CH340, FTDI) — run the ESP-IDF
+installer again with the driver option. For S3/C3/C6 with built-in USB: try another cable
+(many USB-C cables are charge-only without data lines).
 
-**"Guru Meditation Error" / das Gerät startet ständig neu**
-Ein Absturz. Immer `idf.py monitor` verwenden — dieser übersetzt die
-Rückverfolgung in Dateinamen und Zeilennummern. Häufige Ursachen:
-Zugriff über einen Null-Zeiger, Stapelüberlauf einer Task (Stackgröße in
-`menuconfig` erhöhen), oder eine zu kleine Stromversorgung, wenn der
-Neustart genau beim Einschalten des Funkmoduls passiert
-("Brownout detector was triggered" — anderes Kabel, anderer USB-Port
-oder externes Netzteil).
+**Windows: OpenOCD "LIBUSB_ERROR_NOT_FOUND"**
+The JTAG interface lacks the WinUSB driver. With **Zadig**, assign WinUSB to "USB
+JTAG/serial debug unit (Interface 2)" — interface 0 (the COM port) stays untouched.
 
-**`set-target` hat meine Konfiguration gelöscht**
-Das ist beabsichtigt: Die Konfiguration ist chip-spezifisch und wird neu
-erzeugt (die alte liegt als `sdkconfig.old` daneben). Genau deshalb
-gehören bewusste Einstellungen in `sdkconfig.defaults` — von dort werden
-sie automatisch wieder übernommen.
+**Windows: antivirus/SmartScreen slows down or blocks**
+Espressif installers are signed ("More info → Run anyway"). With company virus scanners,
+have `C:\Espressif` and the project folder added as exceptions — otherwise every build
+becomes painfully slow.
 
-**Nach einem ESP-IDF-Update baut das Projekt nicht mehr**
-Zuerst gründlich aufräumen: `idf.py fullclean`, dann neu bauen. Danach
-prüfen, ob die neue ESP-IDF-Version Änderungen verlangt (Espressif
-veröffentlicht zu jedem größeren Release einen Migrationsleitfaden).
-Grundsätzlich gilt: ESP-IDF-Updates sind ein eigener Commit und werden
-auf der Hardware gegengetestet — nicht nebenbei mitgemacht.
+**Flashing fails: "Failed to connect to ESP32: Timed out waiting for packet header"**
+The chip is not in download mode. Remedies in this order: hold the BOOT button, briefly
+press RESET/EN, release BOOT, then flash again. Other candidates: a charge-only cable
+without data lines, too high a baud rate (`idf.py -b 115200 flash`), a busy port (is a
+monitor still running?), too weak a power supply.
 
-**`idf.py build` meldet fehlende Komponenten oder Header**
-Häufig fehlt der Eintrag in `REQUIRES` der eigenen Komponente (siehe
-Struktur-Exkurs) oder eine Abhängigkeit im `idf_component.yml`. Nach
-Änderungen an Komponenten hilft ebenfalls `idf.py fullclean`.
+**The monitor shows only garbage**
+Wrong baud rate — the default is 115200 (`CONFIG_ESP_CONSOLE_UART_BAUDRATE`). Garbage ONLY
+in the first lines, on the other hand, is normal: that is the output of the ROM bootloader
+at a different baud rate.
 
-**VS Code: Warnung wegen doppelter IntelliSense-Motoren**
-Wer zusätzlich zur C/C++-Erweiterung einen clangd-basierten Motor
-installiert hat, bekommt doppelte Fehleranzeigen. Einen von beiden
-deaktivieren — in den Einstellungen (Reiter "Workspace")
-`C_Cpp: Intelli Sense Engine` auf `disabled`, wenn clangd gewinnen soll.
-Auf Bauen und Flashen hat das keinen Einfluss.
+**"Guru Meditation Error" / the device keeps restarting**
+A crash. Always use `idf.py monitor` — it translates the backtrace into file names and line
+numbers. Common causes: access through a null pointer, a task's stack overflowing (increase
+the stack size in `menuconfig`), or too weak a power supply if the restart happens exactly
+when the radio switches on ("Brownout detector was triggered" — another cable, another USB
+port or an external power supply).
 
-**Editor unterkringelt korrekten Code / kennt ESP-IDF-Funktionen nicht**
-Die Verknüpfung zur Build-Datenbank fehlt: `C_Cpp.default.compileCommands`
-in `.vscode/settings.json` auf die `compile_commands.json` des
-Build-Ordners zeigen lassen (Abschnitt 2.6) und einmal bauen, damit die
-Datei existiert.
+**`set-target` deleted my configuration**
+That is intended: the configuration is chip-specific and gets regenerated (the old one is
+kept as `sdkconfig.old`). That is exactly why deliberate settings belong in
+`sdkconfig.defaults` — from there they are taken over again automatically.
 
-**ESP-IDF-Erweiterung findet die Installation nicht**
-Befehlspalette → "ESP-IDF: Configure ESP-IDF Extension" → "Use existing
-setup" und auf den Installationspfad zeigen. Niemals parallel eine
-zweite Kopie herunterladen lassen.
+**After an ESP-IDF update the project no longer builds**
+First clean up thoroughly: `idf.py fullclean`, then rebuild. Then check whether the new
+ESP-IDF version requires changes (Espressif publishes a migration guide with every major
+release). In general: ESP-IDF updates are a commit of their own and are tested against the
+hardware — not done on the side.
 
-**`git status`: "nichts zu committen" — obwohl etwas geändert wurde**
-Fast immer: falscher Ordner, oder die Änderung ist nie angekommen
-(z. B. Datei woanders entpackt). Aktuellen Pfad prüfen, dann `git diff`
-— ist der leer, wurde real nichts geändert.
+**`idf.py build` reports missing components or headers**
+Often the entry in `REQUIRES` of your own component is missing (see the structure side note)
+or a dependency in `idf_component.yml`. After changes to components, `idf.py fullclean`
+helps too.
 
-**`git push` → Authentifizierungsfehler**
-GitHub akzeptiert keine Kontopasswörter. `gh auth login` ausführen
-(Abschnitt 1.5), danach klappt der Push dauerhaft.
+**VS Code: warning about two IntelliSense engines**
+If you installed a clangd-based engine in addition to the C/C++ extension, you get duplicate
+error displays. Disable one of them — set `C_Cpp: Intelli Sense Engine` to `disabled` in the
+settings (tab "Workspace") if clangd should win. It has no effect on building and flashing.
 
-**Build ist plötzlich sehr langsam**
-Häufig der Virenscanner (Build-Ordner und Toolchain als Ausnahme
-eintragen) oder ein Projekt auf einem Netzlaufwerk bzw. in einem
-Cloud-Sync-Ordner — Projekte gehören auf die lokale Platte.
+**The editor underlines correct code / does not know ESP-IDF functions**
+The link to the build database is missing: point `C_Cpp.default.compileCommands` in
+`.vscode/settings.json` to the `compile_commands.json` of the build folder (section 2.6) and
+build once so the file exists.
 
-## Lizenz
+**The ESP-IDF extension does not find the installation**
+Command Palette → "ESP-IDF: Configure ESP-IDF Extension" → "Use existing setup" and point it
+to the installation path. Never let it download a second copy in parallel.
+
+**`git status`: "nothing to commit" — although something was changed**
+Almost always: the wrong folder, or the change never arrived (e.g. a file unpacked somewhere
+else). Check the current path, then `git diff` — if it is empty, nothing was actually
+changed.
+
+**`git push` → authentication error**
+GitHub does not accept account passwords. Run `gh auth login` (section 1.5); after that
+pushing works permanently.
+
+**The build is suddenly very slow**
+Often the virus scanner (add the build folder and the toolchain as exceptions), or a project
+on a network drive or in a cloud sync folder — projects belong on the local disk.
+
+---
+
+## History
+
+Until October 2026 this guide existed as two German repositories, `esp32-workflow-linux`
+and `esp32-workflow-windows`. They were merged into this one and translated to English.
+
+## License
 
 [MIT](LICENSE).
