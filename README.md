@@ -15,8 +15,8 @@ The principle in one sentence: **ESP-IDF is framework AND build system; `idf.py`
 the one tool for building, flashing, configuring and monitoring; VS Code is the
 workbench; Git/GitHub are the memory.**
 
-Where the steps differ, this guide shows **Linux (Fedora)** and **Windows** side by
-side. All `idf.py`, `git` and `gh` commands are typed the same way in a Linux terminal
+Where the steps differ, this guide shows **Linux** (Fedora and Debian/Ubuntu) and
+**Windows** side by side. All `idf.py`, `git` and `gh` commands are typed the same way in a Linux terminal
 and in PowerShell. Serial ports are written as `<PORT>`: on Linux e.g. `/dev/ttyACM0`
 or `/dev/ttyUSB0`, on Windows e.g. `COM5` (section 1.3).
 
@@ -137,16 +137,29 @@ Terminal = dialogue with the system (and with the board).**
 
 ### 1.1 Install ESP-IDF
 
-**Linux (Fedora)** — two official ways; they differ in how visible the version
+**Linux** — two official ways; they differ in how visible the version
 management is.
 
 *Way 1: ESP-IDF Installation Manager (EIM) — the convenient way.* Espressif provides
-its own repository for RPM distributions:
+its own package repositories.
+
+Fedora (and other RPM distributions):
 
 ```bash
 sudo rpm --import https://dl.espressif.com/dl/eim/eim.asc
 sudo curl -fsSL https://dl.espressif.com/dl/eim/rpm/eim.repo -o /etc/yum.repos.d/espressif-eim.repo
 sudo dnf install eim          # graphical (also contains the command line)
+```
+
+Debian, Ubuntu, Linux Mint:
+
+```bash
+sudo install -m 0755 -d /etc/apt/keyrings
+sudo curl -fsSL https://dl.espressif.com/dl/eim/eim.gpg -o /etc/apt/keyrings/eim.gpg
+sudo chmod 0644 /etc/apt/keyrings/eim.gpg
+sudo curl -fsSL https://dl.espressif.com/dl/eim/eim.sources -o /etc/apt/sources.list.d/espressif.sources
+sudo apt update
+sudo apt install eim          # graphical; eim-cli = command line only
 ```
 
 Then start `eim` and run the installation (Easy Installation = current stable version,
@@ -158,8 +171,12 @@ versions side by side.
 this matches the principle of a "fixed, versioned installation":
 
 ```bash
+# Fedora:
 sudo dnf install git wget flex bison gperf python3 python3-pip \
      python3-virtualenv cmake ninja-build ccache dfu-util libusb1
+# Debian/Ubuntu:
+sudo apt install git wget flex bison gperf python3 python3-pip python3-venv \
+     cmake ninja-build ccache libffi-dev libssl-dev dfu-util libusb-1.0-0
 
 mkdir -p ~/esp && cd ~/esp
 git clone -b v6.0.2 --recursive https://github.com/espressif/esp-idf.git esp-idf-v6.0.2
@@ -291,14 +308,17 @@ part (interface 0) must stay the COM port.
 
 ### 1.4 VS Code and extensions
 
-**Linux (Fedora):**
+**Linux:**
 
 ```bash
-sudo dnf install git gh
+sudo dnf install git gh       # Fedora
+sudo apt install git gh       # Debian/Ubuntu
 ```
 
-Install VS Code as an **RPM from the Microsoft repository** — **NOT as a Flatpak**: the
-Flatpak sandbox reaches neither the toolchain under `~/.espressif` nor the serial devices.
+Install VS Code from **Microsoft's own package** — **NOT as a Flatpak**: the Flatpak
+sandbox reaches neither the toolchain under `~/.espressif` nor the serial devices.
+
+Fedora (RPM from the Microsoft repository):
 
 ```bash
 sudo rpm --import https://packages.microsoft.com/keys/microsoft.asc
@@ -311,6 +331,14 @@ gpgcheck=1
 gpgkey=https://packages.microsoft.com/keys/microsoft.asc
 EOF
 sudo dnf install code
+```
+
+Debian/Ubuntu: download the `.deb` from
+[code.visualstudio.com](https://code.visualstudio.com/download) and install it; it adds
+the Microsoft repository, so `apt upgrade` keeps VS Code current:
+
+```bash
+sudo apt install ./code_*.deb
 ```
 
 **Windows:**
@@ -1220,11 +1248,16 @@ The user is not in the group `dialout` (step 1.3) — or was not yet when loggin
 `sudo usermod -aG dialout $USER`, then log out and back in (`groups` shows the active
 groups).
 
-**Linux: the port disappears or is busy (Fedora classic: ModemManager)**
-Fedora sometimes starts ModemManager for serial devices, which grabs the port shortly after
-plugging in — flashing then fails sporadically. Test: `sudo systemctl stop ModemManager`,
-then flash again. Permanent fix: disable ModemManager
+**Linux: the port disappears or is busy (ModemManager, brltty)**
+ModemManager (installed by default on Fedora and Ubuntu) sometimes probes serial devices
+and grabs the port shortly after plugging in — flashing then fails sporadically. Test:
+`sudo systemctl stop ModemManager`, then flash again. Permanent fix: disable ModemManager
 (`sudo systemctl disable --now ModemManager`) if no cellular modem is used.
+
+On Ubuntu, `/dev/ttyUSB0` of a CH340 converter can vanish right after plugging in:
+`sudo dmesg | tail` then shows "interface 0 claimed by ch341 while 'brltty' sets config".
+brltty is the driver for braille displays; without one it can go:
+`sudo apt remove brltty`.
 
 **Linux: OpenOCD "LIBUSB_ERROR_ACCESS" / does not find the debug port**
 The udev rules are missing (step 1.3). Copy the rules file, reload the rules, unplug and
